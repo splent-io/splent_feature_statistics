@@ -1,0 +1,99 @@
+"""Ported from uvlhub's statistics test_integration.py."""
+
+
+from splent_io.splent_feature_auth.repositories import UserRepository
+from splent_io.splent_feature_dataset.models import PublicationType
+from splent_io.splent_feature_dataset.repositories import (
+    DataSetRepository,
+    DSMetaDataRepository,
+    DSViewRecordRepository,
+)
+from splent_io.splent_feature_featuremodel.repositories import FeatureModelRepository
+
+
+def test_dashboard_route_renders_without_errors(test_client, clean_database):
+    user = UserRepository().create(email="dashint@example.com", password="test1234")
+    meta = DSMetaDataRepository().create(
+        title="Popular dataset",
+        description="Popular",
+        publication_type=PublicationType.JOURNAL_ARTICLE,
+        dataset_doi="10.9/popular",
+    )
+    dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
+    FeatureModelRepository().create(dataset_id=dataset.id)
+    DSViewRecordRepository().create(dataset_id=dataset.id, view_cookie="v1")
+
+    response = test_client.get("/statistics")
+
+    assert response.status_code == 200
+    body = response.data.decode()
+    assert "Popular dataset" in body
+    assert "Journal Article" in body
+
+
+def test_export_csv_streams_a_csv(test_client):
+    response = test_client.get("/statistics/export.csv")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/csv"
+
+
+def test_export_json_streams_json(test_client):
+    response = test_client.get("/statistics/export.json")
+
+    assert response.status_code == 200
+    assert response.mimetype == "application/json"
+
+
+# ── SPLENT: the counters follow the signals; home card and sidebar ───────────
+
+
+def test_visits_and_downloads_count_through_the_signals(
+    test_client, make_user, make_dataset, make_hubfile
+):
+    from unittest.mock import patch
+
+    from splent_io.splent_feature_statistics.services import StatisticsService
+
+    with test_client.application.app_context():
+        dataset = make_dataset(make_user())
+        with patch("splent_io.splent_feature_hubfile.tasks.run_task"):
+            hubfile_id = make_hubfile(dataset).id
+        dataset_id = dataset.id
+
+    test_client.get("/doi/10.1234/test1/")
+    test_client.get(f"/hubfiles/{hubfile_id}/workbench-content")
+    test_client.get(f"/hubfiles/download/{hubfile_id}")
+
+    with test_client.application.app_context():
+        stats = StatisticsService().get_statistics()
+        assert (stats.datasets_viewed, stats.feature_models_viewed) == (1, 1)
+        assert stats.feature_models_downloaded == 1
+        assert dataset_id
+
+
+def test_home_shows_the_hub_statistics_card(test_client):
+    body = test_client.get("/").data.decode()
+
+    assert "Hub statistics" in body
+    assert "View full dashboard" in body
+
+
+def test_sidebar_links_the_dashboard(test_client):
+    body = test_client.get("/statistics").data.decode()
+
+    assert ">Dashboard<" in body
+    assert 'class="menu-link active" href="/statistics"' in body
+
+
+def test_counters_sync_command(test_client, make_user, make_dataset):
+    from click.testing import CliRunner
+
+    from splent_io.splent_feature_statistics.commands import counters_sync
+
+    with test_client.application.app_context():
+        make_dataset(make_user())
+        result = CliRunner().invoke(counters_sync, ["--dry-run"])
+
+    assert "Dry-run" in result.output, result.output
+    assert "Datasets (DOI-synced)" in result.output
