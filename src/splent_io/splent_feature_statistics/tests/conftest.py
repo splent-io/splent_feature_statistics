@@ -9,8 +9,10 @@ PASSWORD = "secret-123456"
 
 @pytest.fixture
 def storage(tmp_path, monkeypatch):
-    """Point WORKING_DIR (datasets) and UPLOADS_DIR (temp folders) at tmp_path."""
+    """Point the hub's storage (PROTECTED_UPLOADS_DIR) and the temp folders
+    (UPLOADS_DIR) at tmp_path."""
     monkeypatch.setenv("WORKING_DIR", str(tmp_path))
+    monkeypatch.setenv("PROTECTED_UPLOADS_DIR", str(tmp_path / "protected"))
     monkeypatch.setenv("UPLOADS_DIR", str(tmp_path / "uploads"))
     return tmp_path
 
@@ -59,11 +61,10 @@ def make_hubfile(storage):
     from splent_io.splent_feature_hubfile.services import HubfileService
 
     def _make(dataset, name="model.uvl", content="features\n    Root\n", directory=""):
+        from splent_io.splent_feature_hubfile.storage import dataset_dir
+
         folder = os.path.join(
-            str(storage),
-            "uploads",
-            f"user_{dataset.user_id}",
-            f"dataset_{dataset.id}",
+            dataset_dir(dataset.user_id, dataset.id),
             "uvl",
             *([directory] if directory else []),
         )
