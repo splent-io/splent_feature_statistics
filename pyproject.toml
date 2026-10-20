@@ -38,14 +38,17 @@ routes     = ["/statistics", "/statistics/export.csv", "/statistics/export.json"
 blueprints = ["statistics_bp"]
 models     = ["Statistics"]
 commands   = ["counters-sync"]
-hooks      = ["home.sidebar", "layout.sidebar.top"]
+hooks      = ["home.aside", "layout.sidebar.top"]
 services   = ["DashboardService", "StatisticsService"]
 signals    = []
 translations = []
 docker     = []
 
+[tool.splent.contract.provides.commands_help]
+counters-sync = { usage = "[OPTIONS]", help = "Recompute hub counters (datasets, feature models, views, downloads) from the record tables. Use --dry-run to preview drift without writing; the dashboard cache is invalidated on a successful commit." }
+
 [tool.splent.contract.requires]
-features = ["auth", "dataset", "factlabel", "featuremodel", "hubfile", "rating"]
+features = ["dataset", "factlabel", "featuremodel", "hubfile", "rating"]
 env_vars = []
 signals  = ["dataset-downloaded", "dataset-viewed", "hubfile-downloaded", "hubfile-viewed"]
 
@@ -53,7 +56,7 @@ signals  = ["dataset-downloaded", "dataset-viewed", "hubfile-downloaded", "hubfi
 services  = ["DashboardService", "StatisticsService"]
 templates = ["hooks/home_statistics.html", "statistics/index.html"]
 models    = ["Statistics"]
-hooks     = ["home.sidebar", "layout.sidebar.top"]
+hooks     = ["home.aside", "layout.sidebar.top"]
 routes    = true
 
 # ── Configuration ─────────────────────────────────────────────────────────────

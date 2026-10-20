@@ -1,6 +1,5 @@
 """Ported from uvlhub's statistics test_integration.py."""
 
-
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_dataset.models import PublicationType
 from splent_io.splent_feature_dataset.repositories import (
@@ -77,6 +76,16 @@ def test_home_shows_the_hub_statistics_card(test_client):
 
     assert "Hub statistics" in body
     assert "View full dashboard" in body
+
+
+def test_the_card_goes_in_the_side_column_of_the_home(test_app):
+    """home.aside is the slot public's home renders beside its sections."""
+    from splent_framework.hooks.template_hooks import get_template_hooks
+
+    from splent_io.splent_feature_statistics.hooks import home_statistics
+
+    assert home_statistics in get_template_hooks("home.aside")
+    assert home_statistics not in get_template_hooks("home.sidebar")
 
 
 def test_sidebar_links_the_dashboard(test_client):

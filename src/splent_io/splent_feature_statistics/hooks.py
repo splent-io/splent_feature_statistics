@@ -1,7 +1,7 @@
 """Template hooks for splent_feature_statistics.
 
 - layout.sidebar.top: uvlhub's "Dashboard" link, second after Explore,
-- home.sidebar: the "Hub statistics" card of the home page.
+- home.aside: the "Hub statistics" card, in the side column of the home page.
 """
 
 from flask import render_template, request, url_for
@@ -44,4 +44,4 @@ def home_statistics():
 
 
 register_template_hook("layout.sidebar.top", dashboard_sidebar_link, order=20)
-register_template_hook("home.sidebar", home_statistics)
+register_template_hook("home.aside", home_statistics)
