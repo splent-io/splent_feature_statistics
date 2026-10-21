@@ -1,4 +1,5 @@
-"""Ported from uvlhub's statistics test_service.py."""
+"""Integration tests for rebuilding the counters from the records and for
+what the dashboard computes from the database."""
 
 from unittest.mock import patch
 

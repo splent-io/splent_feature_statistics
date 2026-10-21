@@ -30,7 +30,7 @@ cli_version = "1.25.1"
 # and provides.routes_manual (routes built from configuration at
 # registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "uvlhub statistics: hub counters, the /statistics dashboard (usage and corpus metrics), CSV/JSON corpus exports and the home statistics card"
+description = "Hub statistics: counters, the /statistics dashboard (usage and corpus metrics), CSV/JSON corpus exports and the home statistics card"
 archetype = "full"
 
 [tool.splent.contract.provides]

@@ -13,8 +13,8 @@ module.exports = {
     resolve: {
         fallback: { fs: false },
         // webpack runs from the product root and a feature cannot add to the
-        // product's node_modules, so Chart.js (the version uvlhub pinned) ships
-        // in assets/vendor; its UMD build registers every chart type, as
+        // product's node_modules, so Chart.js, at a pinned version, ships in
+        // assets/vendor; its UMD build registers every chart type, as
         // chart.js/auto does.
         alias: {
             "chart.js/auto$": path.resolve(__dirname, "../vendor/chart.js-4.5.1.umd.min.js"),

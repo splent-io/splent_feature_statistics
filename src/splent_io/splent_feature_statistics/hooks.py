@@ -1,6 +1,6 @@
 """Template hooks for splent_feature_statistics.
 
-- layout.sidebar.top: uvlhub's "Dashboard" link, second after Explore,
+- layout.sidebar.top: the "Dashboard" link, second after Explore,
 - home.aside: the "Hub statistics" card, in the side column of the home page.
 """
 

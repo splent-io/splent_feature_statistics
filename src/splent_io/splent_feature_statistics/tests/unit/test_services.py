@@ -1,5 +1,5 @@
-"""Ported from uvlhub's statistics test_unit.py."""
-
+"""Unit tests for the dashboard's arithmetic: summaries, buckets, labels,
+month series and the cached payload."""
 
 from splent_io.splent_feature_dataset.models import PublicationType
 from splent_io.splent_feature_statistics.services import (

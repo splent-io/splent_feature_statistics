@@ -1,5 +1,4 @@
-"""Ported from uvlhub's statistics test_repository.py."""
-
+"""Integration tests for the counters row and how it is incremented."""
 
 from splent_io.splent_feature_statistics.repositories import StatisticsRepository
 

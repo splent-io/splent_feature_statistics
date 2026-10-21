@@ -10,9 +10,9 @@ statistics_bp = create_blueprint(__name__)
 
 
 def format_thousands(value):
-    """1234567 -> "1 234 567", as uvlhub's app factory registered it."""
+    """1234567 -> "1 234 567", the thousands apart by a plain space."""
     try:
-        return f"{int(value):,}".replace(",", " ")  # espacio fino U+202F
+        return f"{int(value):,}".replace(",", " ")
     except (ValueError, TypeError):
         return value
 

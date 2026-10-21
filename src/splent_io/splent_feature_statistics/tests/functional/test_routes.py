@@ -1,4 +1,5 @@
-"""Ported from uvlhub's statistics test_integration.py."""
+"""Functional tests for the dashboard, its exports, the counters the
+signals keep, the home card, the sidebar link and the sync command."""
 
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_dataset.models import PublicationType

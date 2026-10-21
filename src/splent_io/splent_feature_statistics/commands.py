@@ -1,5 +1,5 @@
-"""CLI commands contributed by splent_feature_statistics (uvlhub's rosemary
-counters:sync).
+"""CLI commands contributed by splent_feature_statistics, to rebuild the
+hub counters from the record tables.
 
 Exposed under the ``feature:statistics`` group::
 

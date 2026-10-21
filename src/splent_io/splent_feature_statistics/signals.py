@@ -1,7 +1,8 @@
 """Signal handlers for splent_feature_statistics.
 
-uvlhub's dataset and hubfile services incremented these counters themselves;
-they announce the visit now and the counting happens here.
+The dataset and hubfile services announce a visit or a download with a
+signal and the counting happens here, so neither of them imports this
+feature and a product without it still works.
 """
 
 from splent_framework.signals.signal_utils import connect_signal
