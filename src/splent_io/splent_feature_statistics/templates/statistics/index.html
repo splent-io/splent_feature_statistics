@@ -1,4 +1,4 @@
-{% extends "base_template.html" %}
+{% extends shell('app') %}
 {% set title = "Dashboard" %}
 
 {# ─────────────────────────────────────────────────────────────────────────
@@ -11,7 +11,7 @@
         <div class="card-body py-4">
             <i data-feather="{{ icon }}" class="mb-2 text-{{ color }}" style="width:28px;height:28px;"></i>
             <div class="fs-2 fw-bold">{{ value }}</div>
-            <div class="text-muted fs-7">{{ label }}</div>
+            <div class="text-muted small">{{ label }}</div>
         </div>
     </div>
 </div>
@@ -20,29 +20,29 @@
 {% macro _top_table(title_, rows, value_label, badge_class, icon) -%}
 <div class="card h-100">
     <div class="card-header">
-        <h3 class="card-title">
+        <h3 class="card-title mb-0">
             <i data-feather="{{ icon }}" class="me-2"></i>
             {{ title_ }}
         </h3>
     </div>
     <div class="card-body p-0">
         {% if rows %}
-        <table class="table table-row-dashed align-middle mb-0">
+        <table class="table align-middle mb-0">
             <thead>
-                <tr class="text-muted fw-bold fs-7 text-uppercase">
-                    <th class="ps-6">Dataset</th>
-                    <th class="text-end pe-6">{{ value_label }}</th>
+                <tr class="text-muted fw-bold small text-uppercase">
+                    <th class="ps-4">Dataset</th>
+                    <th class="text-end pe-4">{{ value_label }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for row in rows %}
                 <tr>
-                    <td class="ps-6">
-                        <a href="{{ row.doi_url }}" class="text-gray-800 text-hover-primary fw-semibold">
+                    <td class="ps-4">
+                        <a href="{{ row.doi_url }}" class="fw-semibold">
                             {{ row.title }}
                         </a>
                     </td>
-                    <td class="text-end pe-6">
+                    <td class="text-end pe-4">
                         <span class="badge {{ badge_class }}">{{ row.value }}</span>
                     </td>
                 </tr>
@@ -50,7 +50,7 @@
             </tbody>
         </table>
         {% else %}
-        <p class="text-muted p-6 mb-0">No data available.</p>
+        <p class="text-muted p-4 mb-0">No data available.</p>
         {% endif %}
     </div>
 </div>
@@ -59,28 +59,28 @@
 {% macro _stats_card(title_, summary, icon) -%}
 <div class="card h-100">
     <div class="card-header">
-        <h3 class="card-title">
+        <h3 class="card-title mb-0">
             <i data-feather="{{ icon }}" class="me-2"></i>
             {{ title_ }}
         </h3>
     </div>
     <div class="card-body p-0">
         {% if summary.count %}
-        <table class="table table-row-dashed mb-0">
+        <table class="table mb-0">
             <tbody>
-                <tr><td class="ps-6 text-muted">n</td>           <td class="text-end pe-6 fw-semibold">{{ summary.count }}</td></tr>
-                <tr><td class="ps-6 text-muted">min</td>         <td class="text-end pe-6">{{ summary.min }}</td></tr>
-                <tr><td class="ps-6 text-muted">Q1</td>          <td class="text-end pe-6">{{ summary.q1 }}</td></tr>
-                <tr><td class="ps-6 text-muted">median</td>      <td class="text-end pe-6 fw-semibold">{{ summary.median }}</td></tr>
-                <tr><td class="ps-6 text-muted">Q3</td>          <td class="text-end pe-6">{{ summary.q3 }}</td></tr>
-                <tr><td class="ps-6 text-muted">p90</td>         <td class="text-end pe-6">{{ summary.p90 }}</td></tr>
-                <tr><td class="ps-6 text-muted">max</td>         <td class="text-end pe-6">{{ summary.max }}</td></tr>
-                <tr><td class="ps-6 text-muted">mean</td>        <td class="text-end pe-6">{{ summary.mean }}</td></tr>
-                <tr><td class="ps-6 text-muted">stddev</td>      <td class="text-end pe-6">{{ summary.stddev }}</td></tr>
+                <tr><td class="ps-4 text-muted">n</td>           <td class="text-end pe-4 fw-semibold">{{ summary.count }}</td></tr>
+                <tr><td class="ps-4 text-muted">min</td>         <td class="text-end pe-4">{{ summary.min }}</td></tr>
+                <tr><td class="ps-4 text-muted">Q1</td>          <td class="text-end pe-4">{{ summary.q1 }}</td></tr>
+                <tr><td class="ps-4 text-muted">median</td>      <td class="text-end pe-4 fw-semibold">{{ summary.median }}</td></tr>
+                <tr><td class="ps-4 text-muted">Q3</td>          <td class="text-end pe-4">{{ summary.q3 }}</td></tr>
+                <tr><td class="ps-4 text-muted">p90</td>         <td class="text-end pe-4">{{ summary.p90 }}</td></tr>
+                <tr><td class="ps-4 text-muted">max</td>         <td class="text-end pe-4">{{ summary.max }}</td></tr>
+                <tr><td class="ps-4 text-muted">mean</td>        <td class="text-end pe-4">{{ summary.mean }}</td></tr>
+                <tr><td class="ps-4 text-muted">stddev</td>      <td class="text-end pe-4">{{ summary.stddev }}</td></tr>
             </tbody>
         </table>
         {% else %}
-        <p class="text-muted p-6 mb-0">No data available.</p>
+        <p class="text-muted p-4 mb-0">No data available.</p>
         {% endif %}
     </div>
 </div>
@@ -89,31 +89,31 @@
 {% macro _breakdown_table(title_, rows, badge_class, icon) -%}
 <div class="card h-100">
     <div class="card-header">
-        <h3 class="card-title">
+        <h3 class="card-title mb-0">
             <i data-feather="{{ icon }}" class="me-2"></i>
             {{ title_ }}
         </h3>
     </div>
     <div class="card-body p-0">
         {% if rows %}
-        <table class="table table-row-dashed align-middle mb-0">
+        <table class="table align-middle mb-0">
             <thead>
-                <tr class="text-muted fw-bold fs-7 text-uppercase">
-                    <th class="ps-6">Type</th>
-                    <th class="text-end pe-6">Count</th>
+                <tr class="text-muted fw-bold small text-uppercase">
+                    <th class="ps-4">Type</th>
+                    <th class="text-end pe-4">Count</th>
                 </tr>
             </thead>
             <tbody>
                 {% for label, count in rows %}
                 <tr>
-                    <td class="ps-6 fw-semibold text-gray-700">{{ label }}</td>
-                    <td class="text-end pe-6"><span class="badge {{ badge_class }}">{{ count }}</span></td>
+                    <td class="ps-4 fw-semibold">{{ label }}</td>
+                    <td class="text-end pe-4"><span class="badge {{ badge_class }}">{{ count }}</span></td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         {% else %}
-        <p class="text-muted p-6 mb-0">No data available.</p>
+        <p class="text-muted p-4 mb-0">No data available.</p>
         {% endif %}
     </div>
 </div>
@@ -135,16 +135,16 @@
         Platform usage
     </h2>
     <div class="d-flex gap-2">
-        <a href="{{ url_for('statistics.export_csv') }}" class="btn btn-sm btn-light-primary">
+        <a href="{{ url_for('statistics.export_csv') }}" class="btn btn-sm btn-outline-primary">
             <i data-feather="download" class="me-1"></i> CSV
         </a>
-        <a href="{{ url_for('statistics.export_json') }}" class="btn btn-sm btn-light-primary">
+        <a href="{{ url_for('statistics.export_json') }}" class="btn btn-sm btn-outline-primary">
             <i data-feather="code" class="me-1"></i> JSON
         </a>
     </div>
 </div>
 
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     {{ _kpi("Datasets", dashboard.total_datasets, "database", "primary") }}
     {{ _kpi("Feature models", dashboard.total_feature_models, "file", "info") }}
     {{ _kpi("Authors", dashboard.total_authors, "users", "warning") }}
@@ -153,9 +153,9 @@
     {{ _kpi("Avg models/dataset", dashboard.avg_models_per_dataset, "layers", "secondary") }}
 </div>
 
-<div class="card mb-6">
+<div class="card mb-4">
     <div class="card-header">
-        <h3 class="card-title">
+        <h3 class="card-title mb-0">
             <i data-feather="trending-up" class="me-2 text-primary"></i>
             Datasets uploaded per month (last 12 months)
         </h3>
@@ -169,36 +169,36 @@
     </div>
 </div>
 
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-6">
-        {{ _top_table("Datasets with most feature models", dashboard.top_by_models, "Models", "badge-light-primary", "award") }}
+        {{ _top_table("Datasets with most feature models", dashboard.top_by_models, "Models", "text-bg-primary", "award") }}
     </div>
     <div class="col-lg-6">
-        {{ _top_table("Most recently uploaded datasets", dashboard.latest_datasets, "Date", "badge-light-success", "clock") }}
-    </div>
-</div>
-
-<div class="row g-4 mb-6">
-    <div class="col-lg-6">
-        {{ _breakdown_table("Datasets by publication type", dashboard.publication_types, "badge-light-info", "pie-chart") }}
-    </div>
-    <div class="col-lg-6">
-        {{ _top_table("Most viewed datasets", dashboard.top_by_views, "Views", "badge-light-success", "eye") }}
+        {{ _top_table("Most recently uploaded datasets", dashboard.latest_datasets, "Date", "text-bg-success", "clock") }}
     </div>
 </div>
 
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-6">
-        {{ _top_table("Best rated datasets", dashboard.best_rated, "Score", "badge-light-success", "trending-up") }}
+        {{ _breakdown_table("Datasets by publication type", dashboard.publication_types, "text-bg-info", "pie-chart") }}
     </div>
     <div class="col-lg-6">
-        {{ _top_table("Worst rated datasets", dashboard.worst_rated, "Score", "badge-light-danger", "trending-down") }}
+        {{ _top_table("Most viewed datasets", dashboard.top_by_views, "Views", "text-bg-success", "eye") }}
     </div>
 </div>
 
-<div class="card mb-6">
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        {{ _top_table("Best rated datasets", dashboard.best_rated, "Score", "text-bg-success", "trending-up") }}
+    </div>
+    <div class="col-lg-6">
+        {{ _top_table("Worst rated datasets", dashboard.worst_rated, "Score", "text-bg-danger", "trending-down") }}
+    </div>
+</div>
+
+<div class="card mb-4">
     <div class="card-header">
-        <h3 class="card-title">
+        <h3 class="card-title mb-0">
             <i data-feather="activity" class="me-2 text-danger"></i>
             Downloads and views per month (last 12 months)
         </h3>
@@ -213,21 +213,21 @@
 </div>
 
 {# Section B: Corpus characterisation ─────────────────────────────────────── #}
-<hr class="my-8">
+<hr class="my-5">
 
 <div class="d-flex align-items-center justify-content-between mb-4">
     <h2 class="mb-0">
         <i data-feather="cpu" class="me-2 text-info"></i>
         Corpus characterisation
     </h2>
-    <span class="text-muted fs-7">
+    <span class="text-muted small">
         Materialised from fact labels — {{ dashboard.corpus.metrics_ok }} of
         {{ dashboard.corpus.hubfiles_with_factlabel }} hubfiles ({{ dashboard.corpus.coverage_pct }}%)
     </span>
 </div>
 
 {# Coverage KPIs #}
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     {{ _kpi("Hubfiles total", dashboard.corpus.total_hubfiles, "file-text", "primary") }}
     {{ _kpi("With fact label", dashboard.corpus.hubfiles_with_factlabel, "check-square", "info") }}
     {{ _kpi("Metrics extracted", dashboard.corpus.metrics_ok, "bar-chart-2", "success") }}
@@ -237,18 +237,18 @@
 </div>
 
 {# Satisfiability breakdown #}
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header">
-                <h3 class="card-title">
+                <h3 class="card-title mb-0">
                     <i data-feather="check-circle" class="me-2 text-success"></i>
                     Satisfiability
                 </h3>
             </div>
             <div class="card-body">
                 <canvas id="satChart" height="180"></canvas>
-                <div class="mt-4 text-center text-muted fs-7">
+                <div class="mt-4 text-center text-muted small">
                     Satisfiable: <span class="fw-bold text-success">{{ dashboard.corpus.satisfiable_count }}</span>
                     · Unsatisfiable: <span class="fw-bold text-danger">{{ dashboard.corpus.unsatisfiable_count }}</span>
                     · Unknown: <span class="fw-bold text-muted">{{ dashboard.corpus.unknown_satisfiability }}</span>
@@ -259,7 +259,7 @@
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header">
-                <h3 class="card-title">
+                <h3 class="card-title mb-0">
                     <i data-feather="link" class="me-2 text-info"></i>
                     Constraint types (corpus-wide)
                 </h3>
@@ -270,7 +270,7 @@
     <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header">
-                <h3 class="card-title">
+                <h3 class="card-title mb-0">
                     <i data-feather="git-branch" class="me-2 text-warning"></i>
                     Group types (corpus-wide)
                 </h3>
@@ -281,27 +281,27 @@
 </div>
 
 {# Statistical summaries — the "headline table" for the paper #}
-<h3 class="mb-3 mt-6">
-    <i data-feather="sigma" class="me-2 text-secondary"></i>
+<h3 class="mb-3 mt-4">
+    <i data-feather="list" class="me-2 text-secondary"></i>
     Statistical summary (per feature model)
 </h3>
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-3 col-md-6">{{ _stats_card("Features", dashboard.corpus.summary_features, "hash") }}</div>
     <div class="col-lg-3 col-md-6">{{ _stats_card("Cross-tree constraints", dashboard.corpus.summary_constraints, "link-2") }}</div>
     <div class="col-lg-3 col-md-6">{{ _stats_card("Tree depth", dashboard.corpus.summary_depth, "git-commit") }}</div>
     <div class="col-lg-3 col-md-6">{{ _stats_card("Branching factor", dashboard.corpus.summary_branching_factor, "share-2") }}</div>
 </div>
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-6">{{ _stats_card("Configurations (exact only)", dashboard.corpus.summary_configurations, "grid") }}</div>
-    <div class="col-lg-6">{{ _breakdown_table("Feature classification (sum across corpus)", dashboard.corpus.feature_classification, "badge-light-secondary", "layers") }}</div>
+    <div class="col-lg-6">{{ _breakdown_table("Feature classification (sum across corpus)", dashboard.corpus.feature_classification, "text-bg-secondary", "layers") }}</div>
 </div>
 
 {# Distributions #}
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">
-                <h3 class="card-title">
+                <h3 class="card-title mb-0">
                     <i data-feather="bar-chart" class="me-2 text-primary"></i>
                     Features per model (log buckets)
                 </h3>
@@ -312,7 +312,7 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">
-                <h3 class="card-title">
+                <h3 class="card-title mb-0">
                     <i data-feather="bar-chart" class="me-2 text-danger"></i>
                     Cross-tree constraints per model (log buckets)
                 </h3>
@@ -322,11 +322,11 @@
     </div>
 </div>
 
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">
-                <h3 class="card-title">
+                <h3 class="card-title mb-0">
                     <i data-feather="bar-chart-2" class="me-2 text-success"></i>
                     Tree depth distribution
                 </h3>
@@ -337,7 +337,7 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">
-                <h3 class="card-title">
+                <h3 class="card-title mb-0">
                     <i data-feather="bar-chart-2" class="me-2 text-warning"></i>
                     Number of configurations (log buckets, exact only)
                 </h3>
@@ -348,15 +348,15 @@
 </div>
 
 {# Tops by corpus complexity #}
-<div class="row g-4 mb-6">
+<div class="row g-4 mb-4">
     <div class="col-lg-4">
-        {{ _top_table("Largest models (features)", dashboard.corpus.top_by_features, "Features", "badge-light-primary", "hash") }}
+        {{ _top_table("Largest models (features)", dashboard.corpus.top_by_features, "Features", "text-bg-primary", "hash") }}
     </div>
     <div class="col-lg-4">
-        {{ _top_table("Most constrained models", dashboard.corpus.top_by_constraints, "CTCs", "badge-light-danger", "link-2") }}
+        {{ _top_table("Most constrained models", dashboard.corpus.top_by_constraints, "CTCs", "text-bg-danger", "link-2") }}
     </div>
     <div class="col-lg-4">
-        {{ _top_table("Most configurations", dashboard.corpus.top_by_configurations, "Configs", "badge-light-warning", "grid") }}
+        {{ _top_table("Most configurations", dashboard.corpus.top_by_configurations, "Configs", "text-bg-warning", "grid") }}
     </div>
 </div>
 
@@ -369,5 +369,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" src="{{ url_for('statistics.assets', subfolder='dist', filename='statistics.bundle.js') }}"></script>
+<script type="module" src="{{ url_for('statistics.assets', subfolder='dist', filename='statistics.bundle.js') }}" nonce="{{ csp_nonce() }}"></script>
 {% endblock %}

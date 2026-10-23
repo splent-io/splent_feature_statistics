@@ -11,7 +11,9 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-
+    # shell(), which the dashboard extends, came in 1.20.0, and the site
+    # section the Dashboard entry of the menu registry goes in in 1.21.0.
+    "splent_framework>=1.21.0",
 ]
 
 [tool.setuptools]
@@ -41,7 +43,7 @@ routes     = ["/statistics", "/statistics/export.csv", "/statistics/export.json"
 blueprints = ["statistics_bp"]
 models     = ["Statistics"]
 commands   = ["counters-sync"]
-hooks      = ["home.aside", "layout.sidebar.top"]
+hooks      = ["home.aside"]
 services   = ["DashboardService", "StatisticsService"]
 signals    = []
 translations = []
@@ -60,7 +62,7 @@ signals  = ["dataset-downloaded", "dataset-viewed", "hubfile-downloaded", "hubfi
 services  = ["DashboardService", "StatisticsService"]
 templates = ["hooks/home_statistics.html", "statistics/index.html"]
 models    = ["Statistics"]
-hooks     = ["home.aside", "layout.sidebar.top"]
+hooks     = ["home.aside"]
 routes    = true
 
 # ── Configuration ─────────────────────────────────────────────────────────────

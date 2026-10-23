@@ -1,5 +1,8 @@
 """Functional tests for the dashboard, its exports, the counters the
-signals keep, the home card, the sidebar link and the sync command."""
+signals keep, the home card and the sync command. The sidebar entry is in
+test_menus.py."""
+
+import re
 
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_dataset.models import PublicationType
@@ -89,11 +92,26 @@ def test_the_card_goes_in_the_side_column_of_the_home(test_app):
     assert home_statistics not in get_template_hooks("home.sidebar")
 
 
-def test_sidebar_links_the_dashboard(test_client):
-    body = test_client.get("/statistics").data.decode()
+def test_the_dashboard_is_drawn_with_bootstrap(test_client, clean_database):
+    user = UserRepository().create(email="dashbs@example.com", password="test1234")
+    meta = DSMetaDataRepository().create(
+        title="Modelled dataset",
+        description="Modelled",
+        publication_type=PublicationType.JOURNAL_ARTICLE,
+        dataset_doi="10.9/modelled",
+    )
+    dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
+    FeatureModelRepository().create(dataset_id=dataset.id)
 
-    assert ">Dashboard<" in body
-    assert 'class="menu-link active" href="/statistics"' in body
+    body = test_client.get("/statistics").data.decode()
+    page = body[body.index("Platform usage") : body.index('id="dashboard-data"')]
+
+    # The counts are Bootstrap 5.2 badges, where the previous shell had its
+    # own light badges, dashed tables and spacing past Bootstrap's scale.
+    assert '<span class="badge text-bg-primary">1</span>' in page
+    assert "badge-light-" not in page
+    assert "table-row-dashed" not in page
+    assert not re.search(r'class="[^"]*\b[mp][tbsexy]?-[6-9]\b', page)
 
 
 def test_counters_sync_command(test_client, make_user, make_dataset):

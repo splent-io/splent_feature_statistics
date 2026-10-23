@@ -14,6 +14,27 @@ product starts. What this feature provides and requires is listed in the
 splent feature:add splent_feature_statistics
 ```
 
+## Menus
+
+statistics registers one entry in the framework's menu registry.
+
+| Key | Section | Order | Icon | Opens | Shown to |
+|-----|---------|-------|------|-------|----------|
+| `statistics` | `site` | 20 | `bar-chart-2` | `/statistics`, the dashboard | Everyone |
+
+A product hides or reorders it by key in its `[tool.splent.layout.menu]`.
+The shell draws it; statistics adds no sidebar hook of its own.
+
+## What it adds to other pages
+
+- The "Hub statistics" card, in the side column of the home page
+  (`home.aside`, the slot public's home opens beside its sections).
+
+The dashboard extends `shell('app')`, so a product that points the
+application shell at another layout (`SPLENT_SHELL_APP`) moves it with it.
+Its icons are feather's, which the application shell brings, and its looks
+are Bootstrap 5.2's.
+
 ## Develop
 
 ```bash
