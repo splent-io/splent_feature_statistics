@@ -7,13 +7,19 @@ and accounts alike. Only uvlhub composes statistics, so the hook is gone
 with no minor that keeps both.
 """
 
+import importlib.util
+import os
+
 import pytest
+from babel.support import Translations
+from flask import session
 from flask_login import login_user
 from splent_framework.db import db
 from splent_framework.hooks.template_hooks import get_template_hooks
 from splent_framework.nav import menu_registry
 from splent_framework.nav.menu_registry import get_menu_items, menu_sections
 
+import splent_io.splent_feature_statistics as statistics_feature
 from splent_io.splent_feature_auth.models import User
 
 
@@ -68,6 +74,45 @@ def test_the_dashboard_is_current_on_its_page(test_client, own_menus):
 
     assert entry["active"] is True
     assert entry["aria_current"] == "page"
+
+
+def _catalog(package_dir, locale="es"):
+    return Translations.load(os.path.join(package_dir, "translations"), [locale])
+
+
+def test_the_entry_speaks_spanish(test_client, own_menus, monkeypatch):
+    app = test_client.application
+    supported = list(app.config.get("BABEL_SUPPORTED_LOCALES") or ["en"])
+    monkeypatch.setitem(app.config, "BABEL_SUPPORTED_LOCALES", [*supported, "es"])
+    with app.test_request_context("/statistics"):
+        session["locale"] = "es"
+        labels = {
+            entry["key"]: entry["label"]
+            for section in menu_sections()
+            for entry in section["entries"]
+        }
+
+    assert labels["statistics"] == "Escritorio"
+
+
+def test_the_label_is_in_this_features_own_catalog():
+    # Not borrowed from another feature that happens to be installed.
+    own = _catalog(os.path.dirname(statistics_feature.__file__))
+
+    assert own.gettext("Dashboard") == "Escritorio"
+
+
+def test_the_label_agrees_with_the_admins():
+    # Flask-Babel merges every feature's catalog into one, so "Dashboard"
+    # has a single translation in a product: a different word here would
+    # rename the admin's entry too, or lose to it, by load order.
+    spec = importlib.util.find_spec("splent_io.splent_feature_admin")
+    if spec is None:
+        pytest.skip("splent_feature_admin is not installed")
+    admin = _catalog(os.path.dirname(spec.origin))
+    own = _catalog(os.path.dirname(statistics_feature.__file__))
+
+    assert own.gettext("Dashboard") == admin.gettext("Dashboard")
 
 
 def test_the_sidebar_hook_is_gone(test_app):

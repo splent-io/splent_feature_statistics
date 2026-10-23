@@ -46,7 +46,7 @@ commands   = ["counters-sync"]
 hooks      = ["home.aside"]
 services   = ["DashboardService", "StatisticsService"]
 signals    = []
-translations = []
+translations = ["es"]
 docker     = []
 
 [tool.splent.contract.provides.commands_help]

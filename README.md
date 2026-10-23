@@ -25,6 +25,11 @@ statistics registers one entry in the framework's menu registry.
 A product hides or reorders it by key in its `[tool.splent.layout.menu]`.
 The shell draws it; statistics adds no sidebar hook of its own.
 
+Its label has a Spanish translation in this feature's own catalog,
+"Escritorio", the word admin's catalog gives the same "Dashboard". Babel
+merges every feature's catalog into one, so a msgid has a single
+translation in a product and the two have to agree.
+
 ## What it adds to other pages
 
 - The "Hub statistics" card, in the side column of the home page
