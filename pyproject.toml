@@ -53,7 +53,7 @@ docker     = []
 counters-sync = { usage = "[OPTIONS]", help = "Recompute hub counters (datasets, feature models, views, downloads) from the record tables. Use --dry-run to preview drift without writing; the dashboard cache is invalidated on a successful commit." }
 
 [tool.splent.contract.requires]
-features = ["dataset", "factlabel", "featuremodel", "hubfile", "rating"]
+features = ["dataset>=0.4.0", "factlabel", "featuremodel", "hubfile", "rating"]
 features_optional = ["public"]
 env_vars = []
 signals  = ["dataset-downloaded", "dataset-viewed", "hubfile-downloaded", "hubfile-viewed"]
