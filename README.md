@@ -40,6 +40,19 @@ application shell at another layout (`SPLENT_SHELL_APP`) moves it with it.
 Its icons are feather's, which the application shell brings, and its looks
 are Bootstrap 5.2's.
 
+## What it counts, and the corpus exports
+
+Every figure of the dashboard, the home card and the counters counts the
+datasets anyone may read: dataset's access policy (`public_clause()`), so
+no draft and nothing withdrawn.
+
+`/statistics/export.csv` and `/statistics/export.json` give one row per
+file of a public dataset, with its metrics. Every row says the schema it
+follows (`schema_version`, `1` today, raised when a column goes or changes
+meaning) and carries `dataset_doi` and `relative_path`, the citable key of
+a row: the ids beside them are this hub's own. The text cells of the CSV
+that a spreadsheet would run as a formula start with an apostrophe.
+
 ## Develop
 
 ```bash
