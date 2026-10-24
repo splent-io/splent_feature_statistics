@@ -952,8 +952,13 @@ class CorpusExportService:
         return [*self._BASE_COLUMNS, *metric_cols]
 
     def iter_rows(self):
-        """Yield one dict per hubfile that has a metrics row, streamed via
-        ``yield_per`` so large corpora don't materialise in memory."""
+        """Yield one dict per hubfile of a published dataset that has a
+        metrics row, streamed via ``yield_per`` so large corpora don't
+        materialise in memory.
+
+        Only published datasets (with a DOI): the export is public, and it
+        listed the titles and the metrics of everybody's drafts (UV-12).
+        """
         from splent_io.splent_feature_dataset.models import DataSet, DSMetaData
         from splent_io.splent_feature_factlabel.models import HubfileMetrics
         from splent_io.splent_feature_hubfile.models import Hubfile
@@ -965,6 +970,7 @@ class CorpusExportService:
             .join(Hubfile, Hubfile.id == HubfileMetrics.hubfile_id)
             .join(DataSet, DataSet.id == Hubfile.dataset_id)
             .join(DSMetaData, DSMetaData.id == DataSet.ds_meta_data_id)
+            .filter(DSMetaData.dataset_doi.isnot(None), DSMetaData.dataset_doi != "")
             .order_by(HubfileMetrics.hubfile_id)
         )
 

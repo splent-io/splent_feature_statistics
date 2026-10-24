@@ -59,6 +59,19 @@ def index():
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+# A cell that starts with one of these is a formula to a spreadsheet, which
+# runs it when the CSV is opened: a dataset title such as
+# =HYPERLINK("http://…") would. The cell gets a leading apostrophe, which
+# spreadsheets show as text (UV-12).
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_cell(value):
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
 @statistics_bp.route("/statistics/export.csv", methods=["GET"])
 def export_csv():
     export_service = CorpusExportService()
@@ -73,7 +86,7 @@ def export_csv():
         buf.truncate(0)
 
         for row in export_service.iter_rows():
-            writer.writerow(row)
+            writer.writerow({key: _csv_cell(value) for key, value in row.items()})
             yield buf.getvalue()
             buf.seek(0)
             buf.truncate(0)
