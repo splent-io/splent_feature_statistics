@@ -271,7 +271,11 @@ class DashboardService:
             DSMetrics,
             DSViewRecord,
         )
-        from splent_io.splent_feature_featuremodel.models import FeatureModel
+        from splent_io.splent_feature_statistics.repositories import (
+            feature_model_class,
+        )
+
+        FeatureModel = feature_model_class()
 
         # Use UTC consistently with how Flask / DB timestamps are written.
         window_start = datetime.now(timezone.utc) - timedelta(days=self.WINDOW_DAYS)

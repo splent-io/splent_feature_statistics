@@ -11,7 +11,15 @@ from splent_io.splent_feature_dataset.repositories import (
     DSMetaDataRepository,
     DSViewRecordRepository,
 )
-from splent_io.splent_feature_featuremodel.repositories import FeatureModelRepository
+from splent_io.splent_feature_statistics.repositories import feature_model_class
+
+
+def _feature_models():
+    """The UVL layer's repository of feature models, uvl's or
+    featuremodel's, whichever the product pins."""
+    from splent_framework.repositories.BaseRepository import BaseRepository
+
+    return BaseRepository(feature_model_class())
 
 
 def test_dashboard_route_renders_without_errors(test_client, clean_database):
@@ -23,7 +31,7 @@ def test_dashboard_route_renders_without_errors(test_client, clean_database):
         dataset_doi="10.9/popular",
     )
     dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    FeatureModelRepository().create(dataset_id=dataset.id)
+    _feature_models().create(dataset_id=dataset.id)
     DSViewRecordRepository().create(dataset_id=dataset.id, view_cookie="v1")
 
     response = test_client.get("/statistics")
@@ -101,7 +109,7 @@ def test_the_dashboard_is_drawn_with_bootstrap(test_client, clean_database):
         dataset_doi="10.9/modelled",
     )
     dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    FeatureModelRepository().create(dataset_id=dataset.id)
+    _feature_models().create(dataset_id=dataset.id)
 
     body = test_client.get("/statistics").data.decode()
     page = body[body.index("Platform usage") : body.index('id="dashboard-data"')]

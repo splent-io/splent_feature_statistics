@@ -3,7 +3,6 @@ what the dashboard computes from the database."""
 
 from unittest.mock import patch
 
-
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_dataset.models import PublicationType
 from splent_io.splent_feature_dataset.repositories import (
@@ -12,16 +11,24 @@ from splent_io.splent_feature_dataset.repositories import (
     DSMetaDataRepository,
     DSViewRecordRepository,
 )
-from splent_io.splent_feature_featuremodel.repositories import FeatureModelRepository
 from splent_io.splent_feature_hubfile.repositories import (
     HubfileDownloadRecordRepository,
     HubfileRepository,
     HubfileViewRecordRepository,
 )
+from splent_io.splent_feature_statistics.repositories import feature_model_class
 from splent_io.splent_feature_statistics.services import (
     DashboardService,
     StatisticsService,
 )
+
+
+def _feature_models():
+    """The UVL layer's repository of feature models, uvl's or
+    featuremodel's, whichever the product pins."""
+    from splent_framework.repositories.BaseRepository import BaseRepository
+
+    return BaseRepository(feature_model_class())
 
 
 @patch("splent_io.splent_feature_hubfile.tasks.run_task")
@@ -36,7 +43,7 @@ def test_refresh_statistics_rebuilds_counters_from_records(
         dataset_doi="10.1/stats",
     )
     dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    feature_model = FeatureModelRepository().create(dataset_id=dataset.id)
+    feature_model = _feature_models().create(dataset_id=dataset.id)
     hubfile = HubfileRepository().create(
         name="stats.uvl",
         checksum="abc",
@@ -82,7 +89,7 @@ def test_refresh_statistics_excludes_private_datasets(
     public_ds = DataSetRepository().create(
         user_id=user.id, ds_meta_data_id=public_meta.id
     )
-    public_fm = FeatureModelRepository().create(dataset_id=public_ds.id)
+    public_fm = _feature_models().create(dataset_id=public_ds.id)
     public_hubfile = HubfileRepository().create(
         name="public.uvl",
         checksum="p",
@@ -110,7 +117,7 @@ def test_refresh_statistics_excludes_private_datasets(
     private_ds = DataSetRepository().create(
         user_id=user.id, ds_meta_data_id=private_meta.id
     )
-    private_fm = FeatureModelRepository().create(dataset_id=private_ds.id)
+    private_fm = _feature_models().create(dataset_id=private_ds.id)
     private_hubfile = HubfileRepository().create(
         name="priv.uvl",
         checksum="pr",
@@ -148,7 +155,7 @@ def test_preview_refresh_returns_before_after_tuples(test_app, clean_database):
         dataset_doi="10.9/preview",
     )
     ds = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    FeatureModelRepository().create(dataset_id=ds.id)
+    _feature_models().create(dataset_id=ds.id)
 
     service = StatisticsService()
     diff = service.preview_refresh()
@@ -172,8 +179,8 @@ def _seed_dashboard_fixtures():
     popular = DataSetRepository().create(
         user_id=user.id, ds_meta_data_id=popular_meta.id
     )
-    FeatureModelRepository().create(dataset_id=popular.id)
-    FeatureModelRepository().create(dataset_id=popular.id)
+    _feature_models().create(dataset_id=popular.id)
+    _feature_models().create(dataset_id=popular.id)
     DSViewRecordRepository().create(dataset_id=popular.id, view_cookie="v-p1")
     DSViewRecordRepository().create(dataset_id=popular.id, view_cookie="v-p2")
     DSDownloadRecordRepository().create(dataset_id=popular.id, download_cookie="d-p1")
@@ -185,7 +192,7 @@ def _seed_dashboard_fixtures():
         dataset_doi="10.9/quiet",
     )
     quiet = DataSetRepository().create(user_id=user.id, ds_meta_data_id=quiet_meta.id)
-    FeatureModelRepository().create(dataset_id=quiet.id)
+    _feature_models().create(dataset_id=quiet.id)
 
     private_meta = DSMetaDataRepository().create(
         title="Private dataset",
@@ -196,7 +203,7 @@ def _seed_dashboard_fixtures():
     private = DataSetRepository().create(
         user_id=user.id, ds_meta_data_id=private_meta.id
     )
-    FeatureModelRepository().create(dataset_id=private.id)
+    _feature_models().create(dataset_id=private.id)
     DSViewRecordRepository().create(dataset_id=private.id, view_cookie="v-priv")
 
 
@@ -296,7 +303,7 @@ def test_dashboard_corpus_aggregates_hubfile_metrics(test_app, clean_database):
         dataset_doi="10.1/corpus",
     )
     dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    fm = FeatureModelRepository().create(dataset_id=dataset.id)
+    fm = _feature_models().create(dataset_id=dataset.id)
     for i, features in enumerate((10, 20, 30)):
         hubfile = HubfileRepository().create(
             name=f"m{i}.uvl",

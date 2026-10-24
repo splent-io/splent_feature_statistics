@@ -1,4 +1,5 @@
 from splent_framework.repositories.BaseRepository import BaseRepository
+from splent_framework.services.service_locator import service_proxy
 
 from splent_io.splent_feature_dataset.access import DatasetAccessPolicy
 from splent_io.splent_feature_dataset.models import DSDownloadRecord, DSViewRecord
@@ -7,6 +8,14 @@ from splent_io.splent_feature_hubfile.models import (
     HubfileViewRecord,
 )
 from splent_io.splent_feature_statistics.models import Statistics
+
+
+def feature_model_class():
+    """The FeatureModel of the UVL layer, the uvl feature's (featuremodel's
+    up to 0.4), reached through the service it registers under the name
+    both give it, FeatureModelService, so statistics imports neither and a
+    product that pins either one counts its feature models."""
+    return service_proxy("FeatureModelService")._get_current_object().repository.model
 
 
 def public_datasets():
@@ -80,7 +89,8 @@ class StatisticsRepository(BaseRepository):
         so the counters line up with what the `/statistics` dashboard shows.
         """
         from splent_io.splent_feature_dataset.models import DataSet, DSMetaData
-        from splent_io.splent_feature_featuremodel.models import FeatureModel
+
+        FeatureModel = feature_model_class()
 
         synchronized_dataset_ids = (
             self.session.query(DataSet.id)
