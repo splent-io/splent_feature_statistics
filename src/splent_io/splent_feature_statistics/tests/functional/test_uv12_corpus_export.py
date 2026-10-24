@@ -9,9 +9,10 @@ formula in the spreadsheet that opened it.
 The F0 patch, done here: only the files of published datasets, and the text
 cells of the CSV neutralised with a leading apostrophe.
 
-A versioned schema (schema_version, and dataset_doi with relative_path as
-the key of a row) and the move of the exports to factlabel, which owns the
-metrics, are F5; the schema's test is a strict xfail.
+F5: only what dataset's access policy calls public, and a versioned schema:
+schema_version, and dataset_doi with relative_path as the key of a row. The
+move of the exports to factlabel, which owns the metrics, is still to come
+(H8).
 """
 
 import csv
@@ -19,8 +20,6 @@ import io
 import json
 
 import pytest
-
-F5 = "UV-12 (F5): the exports have no versioned schema yet"
 
 
 @pytest.fixture
@@ -67,12 +66,33 @@ def test_the_csv_export_writes_no_formula(test_client, corpus):
     assert row["dataset_title"] == '\'=HYPERLINK("http://evil/","x")'
 
 
-# ── F5 ────────────────────────────────────────────────────────────────────────
+# ── The schema ────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=F5)
 def test_every_row_says_its_schema_and_is_keyed_by_doi_and_path(test_client, corpus):
     rows = json.loads(test_client.get("/statistics/export.json").data)
 
     assert rows and all("schema_version" in row for row in rows)
     assert all("relative_path" in row for row in rows)
+
+
+def test_the_csv_carries_the_schema_and_the_key_too(test_client, corpus):
+    body = test_client.get("/statistics/export.csv").data.decode()
+    [row] = list(csv.DictReader(io.StringIO(body)))
+
+    assert row["schema_version"] == "1"
+    assert row["relative_path"] == "public.uvl"
+    assert row["dataset_doi"] == "10.1234/test1"
+
+
+def test_a_withdrawn_dataset_leaves_the_exports(test_client, corpus):
+    from splent_framework.db import db
+    from splent_io.splent_feature_dataset.models import DataSet
+
+    with test_client.application.app_context():
+        for dataset in DataSet.query.all():
+            if dataset.status == "published":
+                dataset.status = "withdrawn"
+        db.session.commit()
+
+    assert json.loads(test_client.get("/statistics/export.json").data) == []

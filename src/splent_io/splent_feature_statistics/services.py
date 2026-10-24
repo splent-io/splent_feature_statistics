@@ -10,7 +10,10 @@ from sqlalchemy import case, func
 
 from splent_framework.db import db
 from splent_io.splent_feature_statistics.models import Statistics
-from splent_io.splent_feature_statistics.repositories import StatisticsRepository
+from splent_io.splent_feature_statistics.repositories import (
+    StatisticsRepository,
+    public_datasets,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -274,13 +277,13 @@ class DashboardService:
         window_start = datetime.now(timezone.utc) - timedelta(days=self.WINDOW_DAYS)
         window_start_naive = window_start.replace(tzinfo=None)
 
-        # Only datasets with a DOI are considered "public", every aggregation
-        # uses this same filter.
+        # Only public datasets count (dataset's access policy), every
+        # aggregation uses this same filter.
         def public_datasets_q():
             return (
                 db.session.query(DataSet)
                 .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-                .filter(DSMetaData.dataset_doi.isnot(None))
+                .filter(public_datasets())
             )
 
         total_datasets = public_datasets_q().count()
@@ -288,7 +291,7 @@ class DashboardService:
             db.session.query(FeatureModel)
             .join(DataSet, DataSet.id == FeatureModel.dataset_id)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .count()
         )
         total_authors = db.session.query(Author).count()
@@ -320,7 +323,7 @@ class DashboardService:
                 DSMetaData.publication_type, func.count(DataSet.id).label("count")
             )
             .join(DataSet, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .filter(DSMetaData.publication_type.isnot(None))
             .group_by(DSMetaData.publication_type)
             .order_by(func.count(DataSet.id).desc())
@@ -338,7 +341,7 @@ class DashboardService:
                 func.count(DataSet.id),
             )
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .filter(DataSet.created_at >= window_start_naive)
             .group_by("ym")
             .all()
@@ -350,7 +353,7 @@ class DashboardService:
             )
             .join(DataSet, DataSet.id == DSViewRecord.dataset_id)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .filter(DSViewRecord.view_date >= window_start_naive)
             .group_by("ym")
             .all()
@@ -362,7 +365,7 @@ class DashboardService:
             )
             .join(DataSet, DataSet.id == DSDownloadRecord.dataset_id)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .filter(DSDownloadRecord.download_date >= window_start_naive)
             .group_by("ym")
             .all()
@@ -586,7 +589,7 @@ class DashboardService:
             db.session.query(DataSet, func.count(FeatureModel.id).label("fm_count"))
             .join(FeatureModel, DataSet.id == FeatureModel.dataset_id)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .group_by(DataSet.id)
             .order_by(func.count(FeatureModel.id).desc())
             .limit(self.TOP_N)
@@ -601,7 +604,7 @@ class DashboardService:
             db.session.query(DataSet, column)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
             .join(DSMetrics, DSMetaData.ds_metrics_id == DSMetrics.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .filter(column.isnot(None))
             .order_by(column.desc())
             .limit(self.TOP_N)
@@ -616,7 +619,7 @@ class DashboardService:
             db.session.query(DataSet, func.count(RecordModel.id).label("count"))
             .join(RecordModel, DataSet.id == RecordModel.dataset_id)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .group_by(DataSet.id)
             .order_by(func.count(RecordModel.id).desc())
             .limit(self.TOP_N)
@@ -637,7 +640,7 @@ class DashboardService:
             db.session.query(DataSet, net)
             .join(DatasetRating, DatasetRating.dataset_id == DataSet.id)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .group_by(DataSet.id)
             .order_by(net.desc() if descending else net.asc(), DataSet.id.asc())
             .limit(self.TOP_N)
@@ -651,7 +654,7 @@ class DashboardService:
         rows = (
             db.session.query(DataSet)
             .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .order_by(DataSet.created_at.desc())
             .limit(self.TOP_N)
             .all()
@@ -929,11 +932,22 @@ class CorpusExportService:
 
     Keeps the DB access out of the routes; the route only wires the stream to an
     HTTP response.
+
+    Every row names the schema it follows (``schema_version``), so a study
+    that cites an export can tell which columns it had, and is keyed by
+    ``dataset_doi`` and ``relative_path``: the ids are this hub's own, the
+    DOI and the path inside the dataset are the citable ones (UV-12).
     """
 
+    #: Raised when a column goes or changes meaning; a new column alone
+    #: does not raise it.
+    SCHEMA_VERSION = "1"
+
     _BASE_COLUMNS = (
+        "schema_version",
         "hubfile_id",
         "hubfile_name",
+        "relative_path",
         "dataset_id",
         "dataset_title",
         "dataset_doi",
@@ -942,12 +956,16 @@ class CorpusExportService:
         "parse_error",
     )
     _SKIP = {"hubfile_id", "extracted_at", "extractor_version", "parse_error"}
+    # The keys of a row: no metric column may take their names.
+    _KEYS = {"schema_version", "relative_path"}
 
     def export_columns(self) -> list[str]:
         from splent_io.splent_feature_factlabel.models import HubfileMetrics
 
         metric_cols = [
-            c.name for c in HubfileMetrics.__table__.columns if c.name not in self._SKIP
+            c.name
+            for c in HubfileMetrics.__table__.columns
+            if c.name not in self._SKIP | self._KEYS
         ]
         return [*self._BASE_COLUMNS, *metric_cols]
 
@@ -956,8 +974,9 @@ class CorpusExportService:
         metrics row, streamed via ``yield_per`` so large corpora don't
         materialise in memory.
 
-        Only published datasets (with a DOI): the export is public, and it
-        listed the titles and the metrics of everybody's drafts (UV-12).
+        Only public datasets (dataset's access policy): the export is
+        public, and it listed the titles and the metrics of everybody's
+        drafts (UV-12).
         """
         from splent_io.splent_feature_dataset.models import DataSet, DSMetaData
         from splent_io.splent_feature_factlabel.models import HubfileMetrics
@@ -970,14 +989,16 @@ class CorpusExportService:
             .join(Hubfile, Hubfile.id == HubfileMetrics.hubfile_id)
             .join(DataSet, DataSet.id == Hubfile.dataset_id)
             .join(DSMetaData, DSMetaData.id == DataSet.ds_meta_data_id)
-            .filter(DSMetaData.dataset_doi.isnot(None), DSMetaData.dataset_doi != "")
+            .filter(public_datasets())
             .order_by(HubfileMetrics.hubfile_id)
         )
 
         for metrics, hubfile, dataset, meta in query.yield_per(500):
             row = {
+                "schema_version": self.SCHEMA_VERSION,
                 "hubfile_id": metrics.hubfile_id,
                 "hubfile_name": hubfile.name,
+                "relative_path": hubfile.relative_path,
                 "dataset_id": dataset.id,
                 "dataset_title": meta.title,
                 "dataset_doi": meta.dataset_doi,

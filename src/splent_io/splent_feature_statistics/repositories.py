@@ -1,11 +1,19 @@
 from splent_framework.repositories.BaseRepository import BaseRepository
 
+from splent_io.splent_feature_dataset.access import DatasetAccessPolicy
 from splent_io.splent_feature_dataset.models import DSDownloadRecord, DSViewRecord
 from splent_io.splent_feature_hubfile.models import (
     HubfileDownloadRecord,
     HubfileViewRecord,
 )
 from splent_io.splent_feature_statistics.models import Statistics
+
+
+def public_datasets():
+    """The filter on datasets that keeps what anyone may read: dataset's
+    access policy (DS-2). Every figure here counts these, and only these:
+    no drafts, nothing withdrawn."""
+    return DatasetAccessPolicy.public_clause()
 
 
 class StatisticsRepository(BaseRepository):
@@ -68,7 +76,7 @@ class StatisticsRepository(BaseRepository):
 
     def compute_totals(self) -> dict[str, int]:
         """Re-compute every counter from the record tables without touching
-        the persisted row. Every total is restricted to datasets with a DOI
+        the persisted row. Every total is restricted to public datasets
         so the counters line up with what the `/statistics` dashboard shows.
         """
         from splent_io.splent_feature_dataset.models import DataSet, DSMetaData
@@ -77,7 +85,7 @@ class StatisticsRepository(BaseRepository):
         synchronized_dataset_ids = (
             self.session.query(DataSet.id)
             .join(DSMetaData)
-            .filter(DSMetaData.dataset_doi.isnot(None))
+            .filter(public_datasets())
             .scalar_subquery()
         )
         from splent_io.splent_feature_hubfile.models import Hubfile
@@ -92,7 +100,7 @@ class StatisticsRepository(BaseRepository):
             "datasets_counter": (
                 self.session.query(DataSet)
                 .join(DSMetaData)
-                .filter(DSMetaData.dataset_doi.isnot(None))
+                .filter(public_datasets())
                 .count()
             ),
             "feature_models_counter": (
