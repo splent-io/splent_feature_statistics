@@ -98,6 +98,23 @@ addresses, CO-1) serve the first export, `?export=<key>` another, and a
 hub with none answers 404. The text cells of the CSV that a spreadsheet
 would run as a formula start with an apostrophe.
 
+## Frontend
+
+The dashboard's charts are `assets/js/scripts.js`, an ES module that
+imports Chart.js (`chart.js/auto`, which registers every chart type). Chart.js
+is an npm dependency, `chart.js` 4.5.1 in `frontend/package.json`, locked
+in `frontend/package-lock.json` with what it brings (`@kurkle/color`), and
+nothing of it is vendored. The SPLENT toolchain builds the entry
+`statistics` (type `module`) into `assets/dist/statistics.bundle.js`, which
+`statistics/index.html` loads with `<script type="module">`.
+
+```bash
+splent feature:compile statistics            # build it once, in development mode
+splent feature:compile statistics --watch    # again on every change
+splent feature:compile statistics --verify   # the files match assets/meta/manifest.json
+splent feature:npm statistics outdated       # a newer Chart.js?
+```
+
 ## Develop
 
 ```bash

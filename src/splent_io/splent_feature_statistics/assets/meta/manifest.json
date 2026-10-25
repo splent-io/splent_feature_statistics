@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "feature": "splent_feature_statistics",
+  "mode": "production",
+  "entries": {
+    "statistics": {
+      "type": "module",
+      "js": [
+        "statistics.bundle.js"
+      ],
+      "css": []
+    }
+  },
+  "files": {
+    "statistics.bundle.js": {
+      "size": 207099,
+      "sha256": "facbd8c6d17669719131ce39793f95521518558190449df7fb260624023e0814",
+      "sha384": "/4+Qr6dEiBi2ZkKXKCHsGpkk8oRKAOwk6XIpTVhKxwE6JMt/98CXxdzqi/33+Z3S"
+    },
+    "statistics.bundle.js.LICENSE.txt": {
+      "size": 257,
+      "sha256": "a62a998fa1295c373478fe5e1dd3ca2418eaf85db7dd100fa1a14e96a4c3fd41",
+      "sha384": "i934UME3Z8vH9la78ppAK+rI3wl2BxnG0Rhy0ga/gypZxVYofnO5H1fpAnFI+shk"
+    }
+  },
+  "bundled": [
+    {
+      "name": "@kurkle/color",
+      "version": "0.3.4",
+      "license": "MIT",
+      "origin": "feature"
+    },
+    {
+      "name": "chart.js",
+      "version": "4.5.1",
+      "license": "MIT",
+      "origin": "feature"
+    },
+    {
+      "name": "webpack",
+      "version": "5.112.2",
+      "license": "MIT",
+      "origin": "toolchain"
+    }
+  ],
+  "peers": {},
+  "shell": {},
+  "provides": {},
+  "consumes": {},
+  "csp": {},
+  "toolchain": {
+    "image": "splent-frontend:e5643d9ba1610e23",
+    "context": "e5643d9ba1610e23d1c437d4b981ce9f55fad956044334412e2f8e08eb2a1896",
+    "node": "24.22.1",
+    "npm": "11.19.1",
+    "webpack": "5.112.2"
+  },
+  "lock_sha256": "a12d86004f8637364460564f40b69c1796362b554ac70edbc77ac85646e87704"
+}
