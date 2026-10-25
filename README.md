@@ -14,10 +14,10 @@ product starts. What this feature provides and requires is listed in the
 splent feature:add splent_feature_statistics
 ```
 
-It requires dataset 0.4.0 or later, and counts the use hubfile announces
-when the product has it (`dataset-viewed`, `dataset-downloaded`,
-`hubfile-viewed`, `hubfile-downloaded`); public's home gives its card a
-place. In the OpenHubs line it is an optional feature of `repositorio`,
+It requires dataset 0.4.0 or later, whose `dataset-viewed` and
+`dataset-downloaded` it counts, and counts hubfile's `hubfile-viewed` and
+`hubfile-downloaded` when the product has hubfile; public's home gives its
+card a place. In the OpenHubs line it is an optional feature of `repositorio`,
 with `statistics => dataset`. It names no artifact type and no rating: uvl,
 factlabel and rating fill its slots when the product has them, so it
 requires none of them.
