@@ -1,86 +1,63 @@
-"""CLI commands contributed by splent_feature_statistics, to rebuild the
-hub counters from the record tables.
+"""CLI commands contributed by splent_feature_statistics: the registry of
+use (usage.py).
 
 Exposed under the ``feature:statistics`` group::
 
-    splent feature:statistics counters-sync [--dry-run]
+    splent feature:statistics usage-rollup
+    splent feature:statistics usage-note legacy_v2 "Use before …" --until 2026-11-30
+    splent feature:statistics usage-note legacy_v2 --clear
 """
+
+from datetime import date
 
 import click
 
-# Fields printed by the sync output, in the order we want them to appear.
-# Keys match `Statistics` model columns so the same list drives both the
-# live sync and the --dry-run diff.
-_FIELDS = [
-    ("datasets_counter", "Datasets (DOI-synced)"),
-    ("feature_models_counter", "Feature models (DOI-synced)"),
-    ("datasets_viewed", "Dataset views"),
-    ("feature_models_viewed", "Feature model views"),
-    ("datasets_downloaded", "Dataset downloads"),
-    ("feature_models_downloaded", "Feature model downloads"),
-]
 
+@click.command(
+    "usage-rollup",
+    help=(
+        "Roll the days of use that are over up into their daily figures, and "
+        "delete their raw events and salts. The first visit of a day does it "
+        "too, so this is for a hub nobody visited today."
+    ),
+)
+def usage_rollup():
+    from splent_io.splent_feature_statistics import usage
+    from splent_io.splent_feature_statistics.services import DashboardService
 
-def _format_diff(before: int, after: int) -> str:
-    delta = after - before
-    if delta == 0:
-        return click.style(f"{after}", fg="white")
-    arrow = click.style(f"{before} → {after}", fg="yellow")
-    colour = "green" if delta > 0 else "red"
-    sign = "+" if delta > 0 else ""
-    return f"{arrow} ({click.style(f'{sign}{delta}', fg=colour)})"
+    rolled = usage.rollup()
+    DashboardService().invalidate_cache()
+    click.echo(click.style(f"Rolled up {rolled} days of use.", fg="green"))
 
 
 @click.command(
-    "counters-sync",
+    "usage-note",
     help=(
-        "Recompute hub counters (datasets, feature models, views, downloads) "
-        "from the record tables. Use --dry-run to preview drift without "
-        "writing; the dashboard cache is invalidated on a successful commit."
+        "Set what the dashboard says next to the figures of SOURCE (legacy_v2, "
+        "the use carried over from uvlhub 2.12), and until which day they go."
     ),
 )
-@click.option(
-    "--dry-run",
-    is_flag=True,
-    default=False,
-    help="Show what would change without touching the Statistics row or cache.",
-)
-def counters_sync(dry_run: bool):
-    from splent_io.splent_feature_statistics.services import (
-        DashboardService,
-        StatisticsService,
+@click.argument("source")
+@click.argument("note", required=False)
+@click.option("--until", "until", default=None, help="The last day, YYYY-MM-DD.")
+@click.option("--clear", is_flag=True, default=False, help="Remove the note.")
+def usage_note(source, note, until, clear):
+    from splent_io.splent_feature_statistics import usage
+    from splent_io.splent_feature_statistics.services import DashboardService
+
+    if not clear and not note:
+        raise click.UsageError("Give the NOTE, or --clear.")
+    try:
+        last = date.fromisoformat(until) if until else None
+    except ValueError as exc:
+        raise click.BadParameter("YYYY-MM-DD", param_hint="--until") from exc
+    usage.set_note(source, None if clear else note, last)
+    DashboardService().invalidate_cache()
+    click.echo(
+        click.style(
+            f"The note of {source} is {'gone' if clear else 'set'}.", fg="green"
+        )
     )
 
-    service = StatisticsService()
 
-    try:
-        diff = service.preview_refresh()
-
-        if dry_run:
-            click.echo(click.style("Dry-run — no changes persisted.", fg="cyan"))
-        else:
-            service.refresh_statistics()
-            # Drop the cached dashboard so the next hit reflects the new totals.
-            try:
-                DashboardService().invalidate_cache()
-            except Exception as exc:  # pragma: no cover — best-effort cleanup
-                click.echo(
-                    click.style(
-                        f"[WARN] Dashboard cache invalidate failed: {exc}", fg="yellow"
-                    )
-                )
-            click.echo(click.style("Hub counters synced successfully.", fg="green"))
-
-        any_changes = any(before != after for before, after in diff.values())
-        if any_changes:
-            click.echo()
-        for field, label in _FIELDS:
-            before, after = diff.get(field, (0, 0))
-            click.echo(f"  {label:<30} {_format_diff(before, after)}")
-
-    except Exception as e:
-        click.echo(click.style(f"[ERROR] Failed to sync counters: {e}", fg="red"))
-        raise
-
-
-cli_commands = [counters_sync]
+cli_commands = [usage_rollup, usage_note]

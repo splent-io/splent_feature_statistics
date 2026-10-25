@@ -1,5 +1,7 @@
 {# The "Hub statistics" card, contributed to the side column of the home page
-   (public's home.aside slot). #}
+   (public's home.aside slot): the figures the dashboard's slots mark for the
+   home, as (slot, value) in `figures`. #}
+{% set colors = ["primary", "success", "warning", "success", "warning", "info"] %}
 <div class="col-12">
   <div class="card mb-4 shadow-sm">
     <div class="card-body p-4">
@@ -8,42 +10,13 @@
         Hub statistics
       </h2>
       <div class="row g-4">
-        <!-- Datasets -->
+        {% for slot, value in figures %}
         <div class="col-6 col-md-4 text-center">
-          <i data-feather="database" class="mb-2 text-primary" style="width:28px;height:28px;"></i>
-          <div class="fs-3 fw-bold">{{ datasets_counter | format_thousands }}</div>
-          <div class="text-muted">Datasets</div>
+          <i data-feather="{{ slot.icon }}" class="mb-2 text-{{ colors[loop.index0 % colors | length] }}" style="width:28px;height:28px;"></i>
+          <div class="fs-3 fw-bold">{{ value | format_thousands }}</div>
+          <div class="text-muted">{{ slot.label }}</div>
         </div>
-        <!-- Models -->
-        <div class="col-6 col-md-4 text-center">
-          <i data-feather="file" class="mb-2 text-info" style="width:28px;height:28px;"></i>
-          <div class="fs-3 fw-bold">{{ feature_models_counter | format_thousands }}</div>
-          <div class="text-muted">Models</div>
-        </div>
-        <!-- Dataset views -->
-        <div class="col-6 col-md-4 text-center">
-          <i data-feather="eye" class="mb-2 text-success" style="width:28px;height:28px;"></i>
-          <div class="fs-3 fw-bold">{{ total_dataset_views | format_thousands }}</div>
-          <div class="text-muted">Dataset views</div>
-        </div>
-        <!-- Model views -->
-        <div class="col-6 col-md-4 text-center">
-          <i data-feather="eye" class="mb-2 text-success" style="width:28px;height:28px;"></i>
-          <div class="fs-3 fw-bold">{{ total_feature_model_views | format_thousands }}</div>
-          <div class="text-muted">Model views</div>
-        </div>
-        <!-- Dataset downloads -->
-        <div class="col-6 col-md-4 text-center">
-          <i data-feather="download" class="mb-2 text-warning" style="width:28px;height:28px;"></i>
-          <div class="fs-3 fw-bold">{{ total_dataset_downloads | format_thousands }}</div>
-          <div class="text-muted">Dataset downloads</div>
-        </div>
-        <!-- Model downloads -->
-        <div class="col-6 col-md-4 text-center">
-          <i data-feather="download" class="mb-2 text-warning" style="width:28px;height:28px;"></i>
-          <div class="fs-3 fw-bold">{{ total_feature_model_downloads | format_thousands }}</div>
-          <div class="text-muted">Model downloads</div>
-        </div>
+        {% endfor %}
       </div>
       <div class="text-end mt-4">
         <a href="{{ url_for('statistics.index') }}" class="btn btn-sm btn-light text-muted">

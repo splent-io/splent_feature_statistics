@@ -1,123 +1,9 @@
 {% extends shell('app') %}
+{% from "statistics/_macros.html" import kpi, top_table, breakdown_table, chart %}
 {% set title = "Dashboard" %}
 
-{# ─────────────────────────────────────────────────────────────────────────
-   Reusable macros
-   ───────────────────────────────────────────────────────────────────────── #}
-
-{% macro _kpi(label, value, icon, color) -%}
-<div class="col-6 col-md-4 col-lg-2">
-    <div class="card text-center h-100">
-        <div class="card-body py-4">
-            <i data-feather="{{ icon }}" class="mb-2 text-{{ color }}" style="width:28px;height:28px;"></i>
-            <div class="fs-2 fw-bold">{{ value }}</div>
-            <div class="text-muted small">{{ label }}</div>
-        </div>
-    </div>
-</div>
-{%- endmacro %}
-
-{% macro _top_table(title_, rows, value_label, badge_class, icon) -%}
-<div class="card h-100">
-    <div class="card-header">
-        <h3 class="card-title mb-0">
-            <i data-feather="{{ icon }}" class="me-2"></i>
-            {{ title_ }}
-        </h3>
-    </div>
-    <div class="card-body p-0">
-        {% if rows %}
-        <table class="table align-middle mb-0">
-            <thead>
-                <tr class="text-muted fw-bold small text-uppercase">
-                    <th class="ps-4">Dataset</th>
-                    <th class="text-end pe-4">{{ value_label }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in rows %}
-                <tr>
-                    <td class="ps-4">
-                        <a href="{{ row.doi_url }}" class="fw-semibold">
-                            {{ row.title }}
-                        </a>
-                    </td>
-                    <td class="text-end pe-4">
-                        <span class="badge {{ badge_class }}">{{ row.value }}</span>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p class="text-muted p-4 mb-0">No data available.</p>
-        {% endif %}
-    </div>
-</div>
-{%- endmacro %}
-
-{% macro _stats_card(title_, summary, icon) -%}
-<div class="card h-100">
-    <div class="card-header">
-        <h3 class="card-title mb-0">
-            <i data-feather="{{ icon }}" class="me-2"></i>
-            {{ title_ }}
-        </h3>
-    </div>
-    <div class="card-body p-0">
-        {% if summary.count %}
-        <table class="table mb-0">
-            <tbody>
-                <tr><td class="ps-4 text-muted">n</td>           <td class="text-end pe-4 fw-semibold">{{ summary.count }}</td></tr>
-                <tr><td class="ps-4 text-muted">min</td>         <td class="text-end pe-4">{{ summary.min }}</td></tr>
-                <tr><td class="ps-4 text-muted">Q1</td>          <td class="text-end pe-4">{{ summary.q1 }}</td></tr>
-                <tr><td class="ps-4 text-muted">median</td>      <td class="text-end pe-4 fw-semibold">{{ summary.median }}</td></tr>
-                <tr><td class="ps-4 text-muted">Q3</td>          <td class="text-end pe-4">{{ summary.q3 }}</td></tr>
-                <tr><td class="ps-4 text-muted">p90</td>         <td class="text-end pe-4">{{ summary.p90 }}</td></tr>
-                <tr><td class="ps-4 text-muted">max</td>         <td class="text-end pe-4">{{ summary.max }}</td></tr>
-                <tr><td class="ps-4 text-muted">mean</td>        <td class="text-end pe-4">{{ summary.mean }}</td></tr>
-                <tr><td class="ps-4 text-muted">stddev</td>      <td class="text-end pe-4">{{ summary.stddev }}</td></tr>
-            </tbody>
-        </table>
-        {% else %}
-        <p class="text-muted p-4 mb-0">No data available.</p>
-        {% endif %}
-    </div>
-</div>
-{%- endmacro %}
-
-{% macro _breakdown_table(title_, rows, badge_class, icon) -%}
-<div class="card h-100">
-    <div class="card-header">
-        <h3 class="card-title mb-0">
-            <i data-feather="{{ icon }}" class="me-2"></i>
-            {{ title_ }}
-        </h3>
-    </div>
-    <div class="card-body p-0">
-        {% if rows %}
-        <table class="table align-middle mb-0">
-            <thead>
-                <tr class="text-muted fw-bold small text-uppercase">
-                    <th class="ps-4">Type</th>
-                    <th class="text-end pe-4">Count</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for label, count in rows %}
-                <tr>
-                    <td class="ps-4 fw-semibold">{{ label }}</td>
-                    <td class="text-end pe-4"><span class="badge {{ badge_class }}">{{ count }}</span></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p class="text-muted p-4 mb-0">No data available.</p>
-        {% endif %}
-    </div>
-</div>
-{%- endmacro %}
+{#- The hub's figures, from one snapshot (services.py): statistics' own and
+    those the features fill its slots with (slots.py). -#}
 
 {% block breadcrumb %}
 <ol class="breadcrumb text-muted fs-6 fw-semibold">
@@ -134,67 +20,127 @@
         <i data-feather="server" class="me-2 text-primary"></i>
         Platform usage
     </h2>
+    {% if dashboard_exports %}
     <div class="d-flex gap-2">
-        <a href="{{ url_for('statistics.export_csv') }}" class="btn btn-sm btn-outline-primary">
-            <i data-feather="download" class="me-1"></i> CSV
+        {#- The first export at uvlhub 2.12's addresses, the rest by key. -#}
+        {% for export in dashboard_exports %}
+        {% set key = none if loop.first else export.key %}
+        <a href="{{ url_for('statistics.export_csv', export=key) }}" class="btn btn-sm btn-outline-primary"
+           title="{{ export.label }}">
+            <i data-feather="download" class="me-1"></i> CSV{% if not loop.first %} · {{ export.label }}{% endif %}
         </a>
-        <a href="{{ url_for('statistics.export_json') }}" class="btn btn-sm btn-outline-primary">
-            <i data-feather="code" class="me-1"></i> JSON
+        <a href="{{ url_for('statistics.export_json', export=key) }}" class="btn btn-sm btn-outline-primary"
+           title="{{ export.label }}">
+            <i data-feather="code" class="me-1"></i> JSON{% if not loop.first %} · {{ export.label }}{% endif %}
         </a>
+        {% endfor %}
     </div>
+    {% endif %}
 </div>
 
+{% set colors = ["primary", "info", "warning", "success", "danger", "secondary"] %}
 <div class="row g-4 mb-4">
-    {{ _kpi("Datasets", dashboard.total_datasets, "database", "primary") }}
-    {{ _kpi("Feature models", dashboard.total_feature_models, "file", "info") }}
-    {{ _kpi("Authors", dashboard.total_authors, "users", "warning") }}
-    {{ _kpi("Dataset views", dashboard.total_views, "eye", "success") }}
-    {{ _kpi("Downloads", dashboard.total_downloads, "download", "danger") }}
-    {{ _kpi("Avg models/dataset", dashboard.avg_models_per_dataset, "layers", "secondary") }}
+    {% for slot, value in dashboard_kpis %}
+    {{ kpi(slot.label, value, slot.icon, colors[loop.index0 % colors | length]) }}
+    {% endfor %}
 </div>
+
+{#- Where the use comes from, beside the figures: the hub's own days, and
+    each source carried over, with what it says of how it counted (DM-5). -#}
+{% if snapshot.sources %}
+<div class="card mb-4" id="usage-history">
+    <div class="card-header">
+        <h3 class="card-title mb-0">
+            <i data-feather="clock" class="me-2 text-secondary"></i>
+            Where the use comes from
+        </h3>
+    </div>
+    <div class="card-body p-0">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr class="text-muted fw-bold small text-uppercase">
+                    <th class="ps-4">Source</th>
+                    <th class="text-end">Dataset views</th>
+                    <th class="text-end">Dataset downloads</th>
+                    <th class="text-end">File views</th>
+                    <th class="text-end pe-4">File downloads</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set live = snapshot.usage.get("live", {}) %}
+                <tr>
+                    <td class="ps-4 fw-semibold">This hub</td>
+                    <td class="text-end">{{ live.get("dataset_view", 0) | format_thousands }}</td>
+                    <td class="text-end">{{ live.get("dataset_download", 0) | format_thousands }}</td>
+                    <td class="text-end">{{ live.get("hubfile_view", 0) | format_thousands }}</td>
+                    <td class="text-end pe-4">{{ live.get("hubfile_download", 0) | format_thousands }}</td>
+                </tr>
+                {% for source in snapshot.sources %}
+                {% set counts = snapshot.usage.get(source.source, {}) %}
+                <tr>
+                    <td class="ps-4">
+                        <span class="fw-semibold">{{ source.source }}</span>
+                        {% if source.first_day or source.last_day %}
+                        <span class="text-muted small d-block">
+                            {{ source.first_day or "…" }} to {{ source.last_day or "…" }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">{{ counts.get("dataset_view", 0) | format_thousands }}</td>
+                    <td class="text-end">{{ counts.get("dataset_download", 0) | format_thousands }}</td>
+                    <td class="text-end">{{ counts.get("hubfile_view", 0) | format_thousands }}</td>
+                    <td class="text-end pe-4">{{ counts.get("hubfile_download", 0) | format_thousands }}</td>
+                </tr>
+                {% if source.note %}
+                <tr>
+                    <td colspan="5" class="ps-4 pe-4 text-muted small usage-note">{{ source.note }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
 
 <div class="card mb-4">
     <div class="card-header">
         <h3 class="card-title mb-0">
             <i data-feather="trending-up" class="me-2 text-primary"></i>
-            Datasets uploaded per month (last 12 months)
+            Datasets and versions published per month (last 12 months)
         </h3>
     </div>
     <div class="card-body">
-        {% if dashboard.months %}
-        <canvas id="uploadsChart" height="80"></canvas>
-        {% else %}
-        <p class="text-muted mb-0">No data available for the last 12 months.</p>
-        {% endif %}
+        {{ chart("uploadsChart", {
+            "type": "bar",
+            "labels": snapshot.months,
+            "series": [
+                {"label": "New datasets", "data": snapshot.series.datasets, "color": "primary"},
+                {"label": "New versions", "data": snapshot.series.versions, "color": "info"},
+            ],
+        }, empty="Nothing was published in the last 12 months.") }}
     </div>
 </div>
 
 <div class="row g-4 mb-4">
     <div class="col-lg-6">
-        {{ _top_table("Datasets with most feature models", dashboard.top_by_models, "Models", "text-bg-primary", "award") }}
+        {{ top_table("Most recently published datasets", snapshot.tops.latest, "Date", "text-bg-success", "clock") }}
     </div>
     <div class="col-lg-6">
-        {{ _top_table("Most recently uploaded datasets", dashboard.latest_datasets, "Date", "text-bg-success", "clock") }}
+        {{ breakdown_table("Datasets by publication type", snapshot.publication_types, "text-bg-info", "pie-chart") }}
     </div>
 </div>
 
+{#- statistics' own tables and the features', two to a row. -#}
+{% for pair in dashboard_tops | batch(2) %}
 <div class="row g-4 mb-4">
+    {% for slot, rows in pair %}
     <div class="col-lg-6">
-        {{ _breakdown_table("Datasets by publication type", dashboard.publication_types, "text-bg-info", "pie-chart") }}
+        {{ top_table(slot.title, rows, slot.value_label, slot.badge, slot.icon) }}
     </div>
-    <div class="col-lg-6">
-        {{ _top_table("Most viewed datasets", dashboard.top_by_views, "Views", "text-bg-success", "eye") }}
-    </div>
+    {% endfor %}
 </div>
-
-<div class="row g-4 mb-4">
-    <div class="col-lg-6">
-        {{ _top_table("Best rated datasets", dashboard.best_rated, "Score", "text-bg-success", "trending-up") }}
-    </div>
-    <div class="col-lg-6">
-        {{ _top_table("Worst rated datasets", dashboard.worst_rated, "Score", "text-bg-danger", "trending-down") }}
-    </div>
-</div>
+{% endfor %}
 
 <div class="card mb-4">
     <div class="card-header">
@@ -204,167 +150,22 @@
         </h3>
     </div>
     <div class="card-body">
-        {% if dashboard.months %}
-        <canvas id="activityChart" height="80"></canvas>
-        {% else %}
-        <p class="text-muted mb-0">No activity data available for the last 12 months.</p>
-        {% endif %}
+        {{ chart("activityChart", {
+            "type": "line",
+            "labels": snapshot.months,
+            "series": [
+                {"label": "Downloads", "data": snapshot.series.downloads, "color": "danger"},
+                {"label": "Views", "data": snapshot.series.views, "color": "success"},
+            ],
+        }, empty="Nobody viewed or downloaded a dataset in the last 12 months.") }}
     </div>
 </div>
 
-{# Section B: Corpus characterisation ─────────────────────────────────────── #}
-<hr class="my-5">
-
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <h2 class="mb-0">
-        <i data-feather="cpu" class="me-2 text-info"></i>
-        Corpus characterisation
-    </h2>
-    <span class="text-muted small">
-        Materialised from fact labels — {{ dashboard.corpus.metrics_ok }} of
-        {{ dashboard.corpus.hubfiles_with_factlabel }} hubfiles ({{ dashboard.corpus.coverage_pct }}%)
-    </span>
-</div>
-
-{# Coverage KPIs #}
-<div class="row g-4 mb-4">
-    {{ _kpi("Hubfiles total", dashboard.corpus.total_hubfiles, "file-text", "primary") }}
-    {{ _kpi("With fact label", dashboard.corpus.hubfiles_with_factlabel, "check-square", "info") }}
-    {{ _kpi("Metrics extracted", dashboard.corpus.metrics_ok, "bar-chart-2", "success") }}
-    {{ _kpi("Errored", dashboard.corpus.metrics_errored, "alert-triangle", "warning") }}
-    {{ _kpi("Coverage %", dashboard.corpus.coverage_pct, "percent", "secondary") }}
-    {{ _kpi("Satisfiable %", dashboard.corpus.satisfiable_pct, "check-circle", "success") }}
-</div>
-
-{# Satisfiability breakdown #}
-<div class="row g-4 mb-4">
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i data-feather="check-circle" class="me-2 text-success"></i>
-                    Satisfiability
-                </h3>
-            </div>
-            <div class="card-body">
-                <canvas id="satChart" height="180"></canvas>
-                <div class="mt-4 text-center text-muted small">
-                    Satisfiable: <span class="fw-bold text-success">{{ dashboard.corpus.satisfiable_count }}</span>
-                    · Unsatisfiable: <span class="fw-bold text-danger">{{ dashboard.corpus.unsatisfiable_count }}</span>
-                    · Unknown: <span class="fw-bold text-muted">{{ dashboard.corpus.unknown_satisfiability }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i data-feather="link" class="me-2 text-info"></i>
-                    Constraint types (corpus-wide)
-                </h3>
-            </div>
-            <div class="card-body"><canvas id="constraintTypesChart" height="180"></canvas></div>
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i data-feather="git-branch" class="me-2 text-warning"></i>
-                    Group types (corpus-wide)
-                </h3>
-            </div>
-            <div class="card-body"><canvas id="groupTypesChart" height="180"></canvas></div>
-        </div>
-    </div>
-</div>
-
-{# Statistical summaries — the "headline table" for the paper #}
-<h3 class="mb-3 mt-4">
-    <i data-feather="list" class="me-2 text-secondary"></i>
-    Statistical summary (per feature model)
-</h3>
-<div class="row g-4 mb-4">
-    <div class="col-lg-3 col-md-6">{{ _stats_card("Features", dashboard.corpus.summary_features, "hash") }}</div>
-    <div class="col-lg-3 col-md-6">{{ _stats_card("Cross-tree constraints", dashboard.corpus.summary_constraints, "link-2") }}</div>
-    <div class="col-lg-3 col-md-6">{{ _stats_card("Tree depth", dashboard.corpus.summary_depth, "git-commit") }}</div>
-    <div class="col-lg-3 col-md-6">{{ _stats_card("Branching factor", dashboard.corpus.summary_branching_factor, "share-2") }}</div>
-</div>
-<div class="row g-4 mb-4">
-    <div class="col-lg-6">{{ _stats_card("Configurations (exact only)", dashboard.corpus.summary_configurations, "grid") }}</div>
-    <div class="col-lg-6">{{ _breakdown_table("Feature classification (sum across corpus)", dashboard.corpus.feature_classification, "text-bg-secondary", "layers") }}</div>
-</div>
-
-{# Distributions #}
-<div class="row g-4 mb-4">
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i data-feather="bar-chart" class="me-2 text-primary"></i>
-                    Features per model (log buckets)
-                </h3>
-            </div>
-            <div class="card-body"><canvas id="featuresHistChart" height="120"></canvas></div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i data-feather="bar-chart" class="me-2 text-danger"></i>
-                    Cross-tree constraints per model (log buckets)
-                </h3>
-            </div>
-            <div class="card-body"><canvas id="constraintsHistChart" height="120"></canvas></div>
-        </div>
-    </div>
-</div>
-
-<div class="row g-4 mb-4">
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i data-feather="bar-chart-2" class="me-2 text-success"></i>
-                    Tree depth distribution
-                </h3>
-            </div>
-            <div class="card-body"><canvas id="depthHistChart" height="120"></canvas></div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="card-title mb-0">
-                    <i data-feather="bar-chart-2" class="me-2 text-warning"></i>
-                    Number of configurations (log buckets, exact only)
-                </h3>
-            </div>
-            <div class="card-body"><canvas id="configsHistChart" height="120"></canvas></div>
-        </div>
-    </div>
-</div>
-
-{# Tops by corpus complexity #}
-<div class="row g-4 mb-4">
-    <div class="col-lg-4">
-        {{ _top_table("Largest models (features)", dashboard.corpus.top_by_features, "Features", "text-bg-primary", "hash") }}
-    </div>
-    <div class="col-lg-4">
-        {{ _top_table("Most constrained models", dashboard.corpus.top_by_constraints, "CTCs", "text-bg-danger", "link-2") }}
-    </div>
-    <div class="col-lg-4">
-        {{ _top_table("Most configurations", dashboard.corpus.top_by_configurations, "Configs", "text-bg-warning", "grid") }}
-    </div>
-</div>
-
-{# JSON payload for client-side charts. All server-side rendered as JSON so
-   scripts.js has a single parse step and zero template interpolation inside JS. #}
-<script id="dashboard-data" type="application/json">
-{{ charts_payload | tojson }}
-</script>
+{#- What the features add below the hub's figures: factlabel's
+    characterisation of the corpus in uvlhub. -#}
+{% for slot, data in dashboard_sections %}
+{% with section = data %}{% include slot.template %}{% endwith %}
+{% endfor %}
 
 {% endblock %}
 

@@ -5,14 +5,17 @@ from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_statistics.services import (
     DashboardService,
-    StatisticsService,
+    register_core_slots,
 )
 
 statistics_bp = create_blueprint(__name__)
 
 
 def format_thousands(value):
-    """1234567 -> "1 234 567", the thousands apart by a plain space."""
+    """1234567 -> "1 234 567", the thousands apart by a plain space; a
+    fraction keeps two decimals (1.666 -> "1.67")."""
+    if isinstance(value, float) and not value.is_integer():
+        return f"{value:,.2f}".replace(",", " ")
     try:
         return f"{int(value):,}".replace(",", " ")
     except (ValueError, TypeError):
@@ -20,10 +23,12 @@ def format_thousands(value):
 
 
 def init_feature(app):
-    register_service(app, "StatisticsService", StatisticsService)
     register_service(app, "DashboardService", DashboardService)
     app.add_template_filter(format_thousands, "format_thousands")
     register_menus()
+    # The hub's own figures, the first of the dashboard's slots (slots.py);
+    # the features that know more fill the rest from their init_feature.
+    register_core_slots()
 
 
 def register_menus():

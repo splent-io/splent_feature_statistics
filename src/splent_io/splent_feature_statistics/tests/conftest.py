@@ -87,3 +87,62 @@ def login(test_client):
         test_client.post("/login", data={"email": email, "password": PASSWORD})
 
     return _login
+
+
+@pytest.fixture
+def publish_version():
+    """A new version of a published dataset, published: what dataset's
+    lineage does once the version draft is published, without its provider."""
+    from splent_framework.db import db
+    from splent_io.splent_feature_dataset.models import DataSet, DSMetaData
+
+    def _publish(dataset, doi, title=None):
+        meta = DSMetaData(
+            title=title or dataset.ds_meta_data.title,
+            description=dataset.ds_meta_data.description,
+            publication_type=dataset.ds_meta_data.publication_type,
+            dataset_doi=doi,
+        )
+        db.session.add(meta)
+        db.session.flush()
+        version = DataSet(
+            user_id=dataset.user_id,
+            ds_meta_data_id=meta.id,
+            dataset_origin_id=dataset.id,
+            dataset_version=(dataset.dataset_version or 1) + 1,
+        )
+        db.session.add(version)
+        db.session.commit()
+        return version
+
+    return _publish
+
+
+@pytest.fixture
+def isolated_slots(monkeypatch):
+    """A registry of the dashboard's slots of the test's own: statistics'
+    own figures stay, what the product's features registered (uvl,
+    factlabel, rating) is left out, and what the test registers goes."""
+    from splent_io.splent_feature_statistics import slots
+
+    for name in ("_kpis", "_tops", "_sections", "_exports"):
+        monkeypatch.setattr(slots, name, {})
+    from splent_io.splent_feature_statistics.services import register_core_slots
+
+    register_core_slots()
+    return slots
+
+
+BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0"
+
+
+@pytest.fixture
+def visit(test_client):
+    """A request of a browser, in which the registry of use records."""
+
+    def _visit(**environ):
+        return test_client.application.test_request_context(
+            "/", headers={"User-Agent": environ.pop("agent", BROWSER)}, **environ
+        )
+
+    return _visit

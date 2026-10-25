@@ -33,25 +33,70 @@ translation in a product and the two have to agree.
 ## What it adds to other pages
 
 - The "Hub statistics" card, in the side column of the home page
-  (`home.aside`, the slot public's home opens beside its sections).
+  (`home.aside`, the slot public's home opens beside its sections): the
+  figures the dashboard's slots mark for the home.
 
 The dashboard extends `shell('app')`, so a product that points the
 application shell at another layout (`SPLENT_SHELL_APP`) moves it with it.
 Its icons are feather's, which the application shell brings, and its looks
 are Bootstrap 5.2's.
 
-## What it counts, and the corpus exports
+## What it counts
 
-Every figure of the dashboard, the home card and the counters counts the
-datasets anyone may read: dataset's access policy (`public_clause()`), so
-no draft and nothing withdrawn.
+Every figure is derived from the records, from one snapshot the dashboard
+and the home card share (DC-7), cached for five minutes in
+splent_feature_redis's cache (`REDIS_CACHE_URL`) and built by one process
+at a time. It counts what anyone may read now (dataset's access policy):
+no draft and nothing withdrawn. A dataset counts once per lineage, at the
+version it shows, and its versions apart (D15); the authors are counted
+once, by ORCID or by name, and an anonymous dataset names none. The series
+are twelve months, the current one last, and a chart with nothing in it
+says so instead.
 
-`/statistics/export.csv` and `/statistics/export.json` give one row per
-file of a public dataset, with its metrics. Every row says the schema it
-follows (`schema_version`, `1` today, raised when a column goes or changes
-meaning) and carries `dataset_doi` and `relative_path`, the citable key of
-a row: the ids beside them are this hub's own. The text cells of the CSV
-that a spreadsheet would run as a formula start with an apostrophe.
+uvlhub's table of six counters, written back on every visit, and its
+`counters-sync` are gone (migration `statistics0002_usage`).
+
+## The registry of use
+
+dataset and hubfile announce each visit and download with a signal, and
+statistics records a visitor a day (DC-8): the account, or the address and
+the agent of the browser, hashed with a salt of that day only. Drafts,
+their owners' own visits and robots (an agent that names itself as one, or
+names nothing) are not counted, and no cookie is set. The first visit of a
+day rolls the days before up into `usage_daily` and deletes their events
+and their salts; `splent feature:statistics usage-rollup` does it by hand.
+
+`usage_daily` holds the hub's own days (`source = "live"`) and the daily
+aggregates the migration carries over from uvlhub 2.12 (`legacy_v2`,
+DM-5). The dashboard counts both, and its "Where the use comes from" shows
+each source apart with its note, which says how it was counted:
+
+```bash
+splent feature:statistics usage-note legacy_v2 "Use before 1 December 2026 comes from uvlhub.io 2.12 ..." --until 2026-11-30
+```
+
+## Slots
+
+What a hub of a kind adds comes from the features that know it, which fill
+the dashboard's slots (`slots.py`) from their init_feature, so statistics
+names none of them:
+
+| Slot | What it is | In uvlhub |
+|------|------------|-----------|
+| `register_kpi` | A number in the top row, and on the home card with `home=True` | uvl's feature models |
+| `register_top` | A table of datasets, best first | uvl's most models, rating's best and worst rated |
+| `register_section` | A block of its own, with a template that may use `statistics/_macros.html` | factlabel's characterisation of the corpus |
+| `register_export` | A CSV and JSON download | factlabel's metrics of the corpus |
+
+Each is computed once per snapshot, with a `DashboardContext` that names
+the public versions and the version each lineage shows; a slot that fails
+is left out and logged. Charts are plain data (`chart(id, spec)`), which
+the dashboard's script draws, so a section brings no script.
+
+`/statistics/export.csv` and `/statistics/export.json` (uvlhub 2.12's
+addresses, CO-1) serve the first export, `?export=<key>` another, and a
+hub with none answers 404. The text cells of the CSV that a spreadsheet
+would run as a formula start with an apostrophe.
 
 ## Develop
 

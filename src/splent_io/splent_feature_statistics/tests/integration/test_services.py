@@ -1,335 +1,130 @@
-"""Integration tests for rebuilding the counters from the records and for
-what the dashboard computes from the database."""
+"""What the dashboard's snapshot holds, built from the database (DC-7): the
+hub's own figures, lineages apart from versions (D15), what anyone may read
+only, and what the features add through its slots."""
 
-from unittest.mock import patch
+from datetime import date
 
-from splent_io.splent_feature_auth.repositories import UserRepository
-from splent_io.splent_feature_dataset.models import PublicationType
-from splent_io.splent_feature_dataset.repositories import (
-    DataSetRepository,
-    DSDownloadRecordRepository,
-    DSMetaDataRepository,
-    DSViewRecordRepository,
-)
-from splent_io.splent_feature_hubfile.repositories import (
-    HubfileDownloadRecordRepository,
-    HubfileRepository,
-    HubfileViewRecordRepository,
-)
-from splent_io.splent_feature_statistics.repositories import feature_model_class
-from splent_io.splent_feature_statistics.services import (
-    DashboardService,
-    StatisticsService,
-)
+from splent_framework.db import db
+from splent_io.splent_feature_statistics.models import LEGACY_V2, VIEW, UsageDaily
+from splent_io.splent_feature_statistics.services import DashboardService, Lineages
 
 
-def _feature_models():
-    """The UVL layer's repository of feature models, uvl's or
-    featuremodel's, whichever the product pins."""
-    from splent_framework.repositories.BaseRepository import BaseRepository
-
-    return BaseRepository(feature_model_class())
+def _snapshot():
+    return DashboardService().snapshot(use_cache=False)
 
 
-@patch("splent_io.splent_feature_hubfile.tasks.run_task")
-def test_refresh_statistics_rebuilds_counters_from_records(
-    _enqueue, test_app, clean_database
+def test_a_lineage_is_one_dataset_and_its_versions_count_apart(
+    clean_database, make_user, make_dataset, publish_version, isolated_slots
 ):
-    user = UserRepository().create(email="stats@example.com", password="test1234")
-    meta = DSMetaDataRepository().create(
-        title="Stats dataset",
-        description="Stats",
-        publication_type=PublicationType.BOOK,
-        dataset_doi="10.1/stats",
-    )
-    dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    feature_model = _feature_models().create(dataset_id=dataset.id)
-    hubfile = HubfileRepository().create(
-        name="stats.uvl",
-        checksum="abc",
-        size=123,
-        feature_model_id=feature_model.id,
-        dataset_id=dataset.id,
-    )
+    user = make_user()
+    first = make_dataset(user, doi="10.1/v1", title="Pizza v1")
+    second = publish_version(first, "10.1/v2", title="Pizza v2")
+    make_dataset(user, doi="10.1/other", title="Other")
+    make_dataset(user, doi=None, title="A draft")
 
-    DSViewRecordRepository().create(dataset_id=dataset.id, view_cookie="view-1")
-    DSViewRecordRepository().create(dataset_id=dataset.id, view_cookie="view-2")
-    DSDownloadRecordRepository().create(
-        dataset_id=dataset.id, download_cookie="download-1"
-    )
-    HubfileViewRecordRepository().create(file_id=hubfile.id, view_cookie="file-view-1")
-    HubfileViewRecordRepository().create(file_id=hubfile.id, view_cookie="file-view-2")
-    HubfileViewRecordRepository().create(file_id=hubfile.id, view_cookie="file-view-3")
-    HubfileDownloadRecordRepository().create(
-        file_id=hubfile.id, download_cookie="file-download-1"
-    )
+    snapshot = _snapshot()
 
-    statistics = StatisticsService().refresh_statistics()
-
-    assert statistics.datasets_viewed == 2
-    assert statistics.feature_models_viewed == 3
-    assert statistics.datasets_downloaded == 1
-    assert statistics.feature_models_downloaded == 1
+    assert snapshot["kpis"]["datasets"] == 2
+    assert snapshot["kpis"]["versions"] == 3
+    # The month's new datasets and its new versions, apart.
+    assert sum(snapshot["series"]["datasets"]) == 2
+    assert sum(snapshot["series"]["versions"]) == 1
+    latest = [row["title"] for row in snapshot["tops"]["latest"]]
+    assert latest == ["Other", "Pizza v2"] or latest == ["Pizza v2", "Other"]
+    lineages = Lineages()
+    assert lineages.shown_of(first).id == second.id
 
 
-@patch("splent_io.splent_feature_hubfile.tasks.run_task")
-def test_refresh_statistics_excludes_private_datasets(
-    _enqueue, test_app, clean_database
+def test_the_authors_are_counted_once_and_an_anonymous_dataset_names_none(
+    clean_database, make_user, make_dataset, isolated_slots
 ):
-    user = UserRepository().create(
-        email="stats-private@example.com", password="test1234"
+    from splent_io.splent_feature_dataset.models import Author
+
+    user = make_user()
+    one = make_dataset(user, doi="10.1/one")
+    two = make_dataset(user, doi="10.1/two")
+    hidden = make_dataset(user, doi="10.1/hidden")
+    draft = make_dataset(user, doi=None)
+    db.session.add_all(
+        [
+            Author(
+                name="Ada Lovelace",
+                orcid="0000-0002-1825-0097",
+                ds_meta_data_id=one.ds_meta_data_id,
+            ),
+            # The same ORCID, written another way: one author.
+            Author(
+                name="A. Lovelace",
+                orcid="0000-0002-1825-0097",
+                ds_meta_data_id=two.ds_meta_data_id,
+            ),
+            # No ORCID: the name, whatever its case and its spaces.
+            Author(name="Charles Babbage", ds_meta_data_id=one.ds_meta_data_id),
+            Author(name=" charles babbage ", ds_meta_data_id=two.ds_meta_data_id),
+            Author(name="Nobody Public", ds_meta_data_id=hidden.ds_meta_data_id),
+            Author(name="Draft Author", ds_meta_data_id=draft.ds_meta_data_id),
+        ]
     )
+    hidden.visibility = "anonymous"
+    db.session.commit()
 
-    public_meta = DSMetaDataRepository().create(
-        title="Public",
-        description="Public",
-        publication_type=PublicationType.BOOK,
-        dataset_doi="10.1/public",
-    )
-    public_ds = DataSetRepository().create(
-        user_id=user.id, ds_meta_data_id=public_meta.id
-    )
-    public_fm = _feature_models().create(dataset_id=public_ds.id)
-    public_hubfile = HubfileRepository().create(
-        name="public.uvl",
-        checksum="p",
-        size=1,
-        feature_model_id=public_fm.id,
-        dataset_id=public_ds.id,
-    )
-    DSViewRecordRepository().create(dataset_id=public_ds.id, view_cookie="pub-v")
-    DSDownloadRecordRepository().create(
-        dataset_id=public_ds.id, download_cookie="pub-d"
-    )
-    HubfileViewRecordRepository().create(
-        file_id=public_hubfile.id, view_cookie="pub-fv"
-    )
-    HubfileDownloadRecordRepository().create(
-        file_id=public_hubfile.id, download_cookie="pub-fd"
-    )
-
-    private_meta = DSMetaDataRepository().create(
-        title="Private",
-        description="Private",
-        publication_type=PublicationType.BOOK,
-        dataset_doi=None,
-    )
-    private_ds = DataSetRepository().create(
-        user_id=user.id, ds_meta_data_id=private_meta.id
-    )
-    private_fm = _feature_models().create(dataset_id=private_ds.id)
-    private_hubfile = HubfileRepository().create(
-        name="priv.uvl",
-        checksum="pr",
-        size=1,
-        feature_model_id=private_fm.id,
-        dataset_id=private_ds.id,
-    )
-    DSViewRecordRepository().create(dataset_id=private_ds.id, view_cookie="priv-v")
-    DSDownloadRecordRepository().create(
-        dataset_id=private_ds.id, download_cookie="priv-d"
-    )
-    HubfileViewRecordRepository().create(
-        file_id=private_hubfile.id, view_cookie="priv-fv"
-    )
-    HubfileDownloadRecordRepository().create(
-        file_id=private_hubfile.id, download_cookie="priv-fd"
-    )
-
-    stats = StatisticsService().refresh_statistics()
-
-    assert stats.datasets_counter == 1
-    assert stats.feature_models_counter == 1
-    assert stats.datasets_viewed == 1
-    assert stats.datasets_downloaded == 1
-    assert stats.feature_models_viewed == 1
-    assert stats.feature_models_downloaded == 1
+    assert _snapshot()["kpis"]["authors"] == 2
 
 
-def test_preview_refresh_returns_before_after_tuples(test_app, clean_database):
-    user = UserRepository().create(email="preview@example.com", password="test1234")
-    meta = DSMetaDataRepository().create(
-        title="Preview",
-        description="Preview",
-        publication_type=PublicationType.BOOK,
-        dataset_doi="10.9/preview",
-    )
-    ds = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    _feature_models().create(dataset_id=ds.id)
-
-    service = StatisticsService()
-    diff = service.preview_refresh()
-
-    persisted = service.get_statistics()
-    assert persisted.datasets_counter == 0
-    assert persisted.feature_models_counter == 0
-    assert diff["datasets_counter"] == (0, 1)
-    assert diff["feature_models_counter"] == (0, 1)
-
-
-def _seed_dashboard_fixtures():
-    user = UserRepository().create(email="dash@example.com", password="test1234")
-
-    popular_meta = DSMetaDataRepository().create(
-        title="Popular dataset",
-        description="Popular",
-        publication_type=PublicationType.JOURNAL_ARTICLE,
-        dataset_doi="10.9/popular",
-    )
-    popular = DataSetRepository().create(
-        user_id=user.id, ds_meta_data_id=popular_meta.id
-    )
-    _feature_models().create(dataset_id=popular.id)
-    _feature_models().create(dataset_id=popular.id)
-    DSViewRecordRepository().create(dataset_id=popular.id, view_cookie="v-p1")
-    DSViewRecordRepository().create(dataset_id=popular.id, view_cookie="v-p2")
-    DSDownloadRecordRepository().create(dataset_id=popular.id, download_cookie="d-p1")
-
-    quiet_meta = DSMetaDataRepository().create(
-        title="Quiet dataset",
-        description="Quiet",
-        publication_type=PublicationType.JOURNAL_ARTICLE,
-        dataset_doi="10.9/quiet",
-    )
-    quiet = DataSetRepository().create(user_id=user.id, ds_meta_data_id=quiet_meta.id)
-    _feature_models().create(dataset_id=quiet.id)
-
-    private_meta = DSMetaDataRepository().create(
-        title="Private dataset",
-        description="No DOI",
-        publication_type=PublicationType.JOURNAL_ARTICLE,
-        dataset_doi=None,
-    )
-    private = DataSetRepository().create(
-        user_id=user.id, ds_meta_data_id=private_meta.id
-    )
-    _feature_models().create(dataset_id=private.id)
-    DSViewRecordRepository().create(dataset_id=private.id, view_cookie="v-priv")
-
-
-def test_dashboard_excludes_datasets_without_doi(test_app, clean_database):
-    _seed_dashboard_fixtures()
-
-    data = DashboardService().build_dashboard(use_cache=False)
-
-    assert data.total_datasets == 2
-    assert data.total_feature_models == 3
-    titles = [row.title for row in data.top_by_models]
-    assert "Private dataset" not in titles
-    assert "Popular dataset" in titles
-
-
-def test_dashboard_monthly_series_has_no_gaps(test_app, clean_database):
-    _seed_dashboard_fixtures()
-
-    data = DashboardService().build_dashboard(use_cache=False)
-
-    assert len(data.months) >= 12
-    assert len(data.uploads_per_month) == len(data.months)
-    assert data.months == sorted(data.months)
-
-
-def test_dashboard_top_tables_are_ordered_by_metric(test_app, clean_database):
-    _seed_dashboard_fixtures()
-
-    data = DashboardService().build_dashboard(use_cache=False)
-
-    assert [row.title for row in data.top_by_models][0] == "Popular dataset"
-    assert [row.title for row in data.top_by_views][0] == "Popular dataset"
-
-
-def test_dashboard_ranks_datasets_by_community_rating(test_app, clean_database):
-    from splent_io.splent_feature_dataset.models import DataSet
-    from splent_io.splent_feature_rating.repositories import DatasetRatingRepository
-
-    _seed_dashboard_fixtures()
-    popular = (
-        DataSet.query.join(DataSet.ds_meta_data)
-        .filter_by(title="Popular dataset")
-        .one()
-    )
-    quiet = (
-        DataSet.query.join(DataSet.ds_meta_data).filter_by(title="Quiet dataset").one()
-    )
-    voters = [
-        UserRepository().create(email=f"r{i}@example.com", password="test1234")
-        for i in range(3)
-    ]
-
-    ratings = DatasetRatingRepository()
-    for voter in voters:  # Popular: +3
-        ratings.create(dataset_id=popular.id, user_id=voter.id, is_like=True)
-    for voter in voters[:2]:  # Quiet: -2
-        ratings.create(dataset_id=quiet.id, user_id=voter.id, is_like=False)
-
-    data = DashboardService().build_dashboard(use_cache=False)
-
-    assert [row.title for row in data.best_rated] == [
-        "Popular dataset",
-        "Quiet dataset",
-    ]
-    assert data.best_rated[0].value == "+3"
-    assert [row.title for row in data.worst_rated][0] == "Quiet dataset"
-    assert data.worst_rated[0].value == "-2"
-
-
-def test_dashboard_rating_tables_are_empty_without_votes(test_app, clean_database):
-    _seed_dashboard_fixtures()
-
-    data = DashboardService().build_dashboard(use_cache=False)
-
-    assert data.best_rated == []
-    assert data.worst_rated == []
-
-
-def test_dashboard_is_deterministic_between_calls(test_app, clean_database):
-    _seed_dashboard_fixtures()
-    service = DashboardService()
-
-    assert service.build_dashboard(use_cache=True) == service.build_dashboard(
-        use_cache=True
-    )
-
-
-def test_dashboard_corpus_aggregates_hubfile_metrics(test_app, clean_database):
-    from splent_framework.db import db
-    from splent_io.splent_feature_factlabel.models import HubfileMetrics
-
-    user = UserRepository().create(email="corpus@example.com", password="pw-123456")
-    meta = DSMetaDataRepository().create(
-        title="Corpus",
-        description="d",
-        publication_type=PublicationType.BOOK,
-        dataset_doi="10.1/corpus",
-    )
-    dataset = DataSetRepository().create(user_id=user.id, ds_meta_data_id=meta.id)
-    fm = _feature_models().create(dataset_id=dataset.id)
-    for i, features in enumerate((10, 20, 30)):
-        hubfile = HubfileRepository().create(
-            name=f"m{i}.uvl",
-            checksum=str(i),
-            size=1,
-            feature_model_id=fm.id,
-            dataset_id=dataset.id,
-        )
+def test_the_most_viewed_add_up_the_versions_of_a_lineage(
+    clean_database, make_user, make_dataset, publish_version, isolated_slots
+):
+    user = make_user()
+    first = make_dataset(user, doi="10.1/v1", title="Pizza v1")
+    second = publish_version(first, "10.1/v2", title="Pizza v2")
+    other = make_dataset(user, doi="10.1/other", title="Other")
+    for dataset, visitors in ((first, 3), (second, 2), (other, 4)):
         db.session.add(
-            HubfileMetrics(
-                hubfile_id=hubfile.id,
-                extractor_version="1",
-                parse_error=None,
-                features=features,
-                cross_tree_constraints=i,
-                depth_of_tree=2,
-                satisfiable=True,
+            UsageDaily(
+                target_type="dataset",
+                target_id=dataset.id,
+                kind=VIEW,
+                day=date.today(),
+                source=LEGACY_V2,
+                visitors=visitors,
+                records=visitors,
             )
         )
     db.session.commit()
 
-    corpus = DashboardService().build_dashboard(use_cache=False).corpus
+    snapshot = _snapshot()
 
-    assert corpus.metrics_rows == 3
-    assert corpus.metrics_ok == 3
-    assert corpus.summary_features.count == 3
-    assert corpus.summary_features.max == 30.0
-    assert corpus.satisfiable_count == 3
-    assert len(corpus.top_by_features) == 3
+    rows = [(row["title"], row["value"]) for row in snapshot["tops"]["most_viewed"]]
+    assert rows == [("Pizza v2", 5), ("Other", 4)]
+    assert snapshot["kpis"]["views"] == 9
+    assert snapshot["usage"] == {LEGACY_V2: {"dataset_view": 9}}
+    assert sum(snapshot["series"]["views"]) == 9
+
+
+def test_the_features_fill_the_slots_and_a_slot_that_fails_is_left_out(
+    clean_database, make_user, make_dataset, isolated_slots
+):
+    dataset = make_dataset(make_user(), title="Counted")
+    seen = []
+
+    def models(context):
+        seen.append(context)
+        return 7
+
+    isolated_slots.register_kpi("models", "Models", models, home=True, order=40)
+    isolated_slots.register_kpi("broken", "Broken", lambda context: 1 / 0)
+    isolated_slots.register_top(
+        "mine", "Mine", lambda context, limit: [(dataset, 42)], value_label="Score"
+    )
+    isolated_slots.register_section(
+        "corpus", lambda context: {"files": len(context.shown_ids)}, "corpus.html"
+    )
+
+    snapshot = _snapshot()
+
+    assert snapshot["kpis"]["models"] == 7 and "broken" not in snapshot["kpis"]
+    assert seen[0].shown_ids == [dataset.id] == seen[0].public_ids
+    assert snapshot["tops"]["mine"] == [
+        {"title": "Counted", "url": dataset.get_uvlhub_doi_path(), "value": 42}
+    ]
+    assert snapshot["sections"] == {"corpus": {"files": 1}}

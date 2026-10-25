@@ -1,61 +1,41 @@
 import csv
 import io
 import json
-from dataclasses import asdict
 from datetime import datetime
 
-from flask import Response, render_template, stream_with_context
+from flask import Response, abort, render_template, request, stream_with_context
 
-from splent_io.splent_feature_statistics import statistics_bp
-from splent_io.splent_feature_statistics.services import (
-    CorpusExportService,
-    DashboardService,
-)
+from splent_io.splent_feature_statistics import slots, statistics_bp
+from splent_io.splent_feature_statistics.services import DashboardService
 
 
-def _charts_payload(dashboard) -> dict:
-    """Flatten the pieces the client needs for Chart.js into a plain dict.
-
-    Rendered inside a `<script type="application/json">` block; keeping the
-    conversion in Python (rather than Jinja) avoids having to reach for
-    `__dict__`/`asdict` filter hacks and makes the shape explicit.
-    """
-    corpus = dashboard.corpus
-    return {
-        "months": dashboard.months,
-        "uploads": dashboard.uploads_per_month,
-        "views": dashboard.views_per_month,
-        "downloads": dashboard.downloads_per_month,
-        "satisfiability": {
-            "yes": corpus.satisfiable_count,
-            "no": corpus.unsatisfiable_count,
-            "unknown": corpus.unknown_satisfiability,
-        },
-        "featuresHistogram": [asdict(b) for b in corpus.features_histogram],
-        "constraintsHistogram": [asdict(b) for b in corpus.constraints_histogram],
-        "depthHistogram": [asdict(b) for b in corpus.depth_histogram],
-        "configurationsHistogram": [asdict(b) for b in corpus.configurations_histogram],
-        "constraintTypes": [list(t) for t in corpus.constraint_types],
-        "groupTypes": [list(t) for t in corpus.group_types],
-    }
+def _labelled(registered, values: dict):
+    """(slot, value) of each slot the snapshot holds a value for, in the
+    slots' order."""
+    return [(slot, values[slot.key]) for slot in registered if slot.key in values]
 
 
 @statistics_bp.route("/statistics", methods=["GET"])
 def index():
-    dashboard = DashboardService().build_dashboard()
+    snapshot = DashboardService().snapshot()
     return render_template(
         "statistics/index.html",
-        dashboard=dashboard,
-        charts_payload=_charts_payload(dashboard),
+        snapshot=snapshot,
+        dashboard_kpis=_labelled(slots.kpis(), snapshot["kpis"]),
+        dashboard_tops=_labelled(slots.tops(), snapshot["tops"]),
+        dashboard_sections=_labelled(slots.sections(), snapshot["sections"]),
+        dashboard_exports=slots.exports(),
     )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Reproducibility exports
 #
-# A frozen-in-time snapshot of the corpus metrics — one row per hubfile, every
-# numeric column on `hubfile_metrics`, plus enough dataset metadata to cite each
-# row. The DB access lives in CorpusExportService; the routes only stream it.
+# A table anyone may download, one row per item, as a feature registers it
+# (slots.register_export): factlabel's metrics of the corpus in uvlhub, one
+# row per UVL model. /statistics/export.csv and /statistics/export.json are
+# uvlhub 2.12's addresses (CO-1), and serve the first export; ?export=<key>
+# asks for another. A hub with none answers 404.
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -72,10 +52,21 @@ def _csv_cell(value):
     return value
 
 
+def _export_or_404():
+    export = slots.get_export(request.args.get("export") or None)
+    if export is None:
+        abort(404)
+    return export
+
+
+def _filename(export, extension: str) -> str:
+    return f"{export.filename}-{datetime.utcnow().strftime('%Y%m%d')}.{extension}"
+
+
 @statistics_bp.route("/statistics/export.csv", methods=["GET"])
 def export_csv():
-    export_service = CorpusExportService()
-    columns = export_service.export_columns()
+    export = _export_or_404()
+    columns = export.columns()
 
     def generate():
         buf = io.StringIO()
@@ -85,36 +76,38 @@ def export_csv():
         buf.seek(0)
         buf.truncate(0)
 
-        for row in export_service.iter_rows():
+        for row in export.rows():
             writer.writerow({key: _csv_cell(value) for key, value in row.items()})
             yield buf.getvalue()
             buf.seek(0)
             buf.truncate(0)
 
-    filename = f"uvlhub-corpus-metrics-{datetime.utcnow().strftime('%Y%m%d')}.csv"
     return Response(
         stream_with_context(generate()),
         mimetype="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{_filename(export, "csv")}"'
+        },
     )
 
 
 @statistics_bp.route("/statistics/export.json", methods=["GET"])
 def export_json():
-    export_service = CorpusExportService()
+    export = _export_or_404()
 
     def generate():
         yield "["
         first = True
-        for row in export_service.iter_rows():
+        for row in export.rows():
             prefix = "" if first else ","
             yield prefix + json.dumps(row, default=str)
             first = False
         yield "]"
 
-    filename = f"uvlhub-corpus-metrics-{datetime.utcnow().strftime('%Y%m%d')}.json"
     return Response(
         stream_with_context(generate()),
         mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{_filename(export, "json")}"'
+        },
     )
