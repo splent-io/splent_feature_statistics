@@ -17,7 +17,7 @@
 {# Section A: Platform usage ─────────────────────────────────────────────── #}
 <div class="d-flex align-items-center justify-content-between mb-4">
     <h2 class="mb-0">
-        <i data-feather="server" class="me-2 text-primary"></i>
+        {{ icon('server', size=24, class_='me-2 text-primary') }}
         Platform usage
     </h2>
     {% if dashboard_exports %}
@@ -27,11 +27,11 @@
         {% set key = none if loop.first else export.key %}
         <a href="{{ url_for('statistics.export_csv', export=key) }}" class="btn btn-sm btn-outline-primary"
            title="{{ export.label }}">
-            <i data-feather="download" class="me-1"></i> CSV{% if not loop.first %} · {{ export.label }}{% endif %}
+            {{ icon('download', size=24, class_='me-1') }} CSV{% if not loop.first %} · {{ export.label }}{% endif %}
         </a>
         <a href="{{ url_for('statistics.export_json', export=key) }}" class="btn btn-sm btn-outline-primary"
            title="{{ export.label }}">
-            <i data-feather="code" class="me-1"></i> JSON{% if not loop.first %} · {{ export.label }}{% endif %}
+            {{ icon('code', size=24, class_='me-1') }} JSON{% if not loop.first %} · {{ export.label }}{% endif %}
         </a>
         {% endfor %}
     </div>
@@ -51,7 +51,7 @@
 <div class="card mb-4" id="usage-history">
     <div class="card-header">
         <h3 class="card-title mb-0">
-            <i data-feather="clock" class="me-2 text-secondary"></i>
+            {{ icon('clock', size=24, class_='me-2 text-secondary') }}
             Where the use comes from
         </h3>
     </div>
@@ -106,7 +106,7 @@
 <div class="card mb-4">
     <div class="card-header">
         <h3 class="card-title mb-0">
-            <i data-feather="trending-up" class="me-2 text-primary"></i>
+            {{ icon('trending-up', size=24, class_='me-2 text-primary') }}
             Datasets and versions published per month (last 12 months)
         </h3>
     </div>
@@ -145,7 +145,7 @@
 <div class="card mb-4">
     <div class="card-header">
         <h3 class="card-title mb-0">
-            <i data-feather="activity" class="me-2 text-danger"></i>
+            {{ icon('activity', size=24, class_='me-2 text-danger') }}
             Downloads and views per month (last 12 months)
         </h3>
     </div>

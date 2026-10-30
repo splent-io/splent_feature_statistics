@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "feature": "splent_feature_statistics",
-  "mode": "production",
+  "mode": "development",
   "entries": {
     "statistics": {
       "type": "module",
@@ -13,14 +13,8 @@
   },
   "files": {
     "statistics.bundle.js": {
-      "size": 207099,
-      "sha256": "facbd8c6d17669719131ce39793f95521518558190449df7fb260624023e0814",
-      "sha384": "/4+Qr6dEiBi2ZkKXKCHsGpkk8oRKAOwk6XIpTVhKxwE6JMt/98CXxdzqi/33+Z3S"
-    },
-    "statistics.bundle.js.LICENSE.txt": {
-      "size": 257,
-      "sha256": "a62a998fa1295c373478fe5e1dd3ca2418eaf85db7dd100fa1a14e96a4c3fd41",
-      "sha384": "i934UME3Z8vH9la78ppAK+rI3wl2BxnG0Rhy0ga/gypZxVYofnO5H1fpAnFI+shk"
+      "size": 1414692,
+      "sha256": "8b95cde0815cc460052e656833016191c616c50cc9d9f108542011baae529a5a"
     }
   },
   "bundled": [
@@ -48,9 +42,10 @@
   "provides": {},
   "consumes": {},
   "csp": {},
+  "globals": {},
   "toolchain": {
-    "image": "splent-frontend:e5643d9ba1610e23",
-    "context": "e5643d9ba1610e23d1c437d4b981ce9f55fad956044334412e2f8e08eb2a1896",
+    "image": "splent-frontend:2512a81640b5a8ea",
+    "context": "2512a81640b5a8ea1c02ca5c7235e885155c374d80ab86a3b338b6f268a9bf8b",
     "node": "24.22.1",
     "npm": "11.19.1",
     "webpack": "5.112.2"

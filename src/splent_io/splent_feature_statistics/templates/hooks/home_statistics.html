@@ -6,13 +6,13 @@
   <div class="card mb-4 shadow-sm">
     <div class="card-body p-4">
       <h2 class="h4 fw-bold mb-4">
-        <i data-feather="bar-chart-2" class="me-2 text-primary"></i>
+        {{ icon('bar-chart-2', size=24, class_='me-2 text-primary') }}
         Hub statistics
       </h2>
       <div class="row g-4">
         {% for slot, value in figures %}
         <div class="col-6 col-md-4 text-center">
-          <i data-feather="{{ slot.icon }}" class="mb-2 text-{{ colors[loop.index0 % colors | length] }}" style="width:28px;height:28px;"></i>
+          {{ icon(slot.icon, size=28, class_='mb-2 text-' ~ colors[loop.index0 % colors | length]) }}
           <div class="fs-3 fw-bold">{{ value | format_thousands }}</div>
           <div class="text-muted">{{ slot.label }}</div>
         </div>
@@ -20,7 +20,7 @@
       </div>
       <div class="text-end mt-4">
         <a href="{{ url_for('statistics.index') }}" class="btn btn-sm btn-light text-muted">
-          <i data-feather="bar-chart-2" class="me-1" style="width:14px;height:14px;"></i>
+          {{ icon('bar-chart-2', size=14, class_='me-1') }}
           View full dashboard
         </a>
       </div>
