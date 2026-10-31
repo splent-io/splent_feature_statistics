@@ -38,6 +38,9 @@ HUBFILE = "hubfile"
 
 
 class UsageEvent(db.Model):
+    # Kept by the feature itself: not in the admin panel's generic screens.
+    __admin_internal__ = True
+
     __tablename__ = "usage_event"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -61,6 +64,9 @@ class UsageEvent(db.Model):
 
 
 class UsageDaily(db.Model):
+    # Kept by the feature itself: not in the admin panel's generic screens.
+    __admin_internal__ = True
+
     __tablename__ = "usage_daily"
 
     target_type = db.Column(db.String(16), primary_key=True)
@@ -73,6 +79,9 @@ class UsageDaily(db.Model):
 
 
 class UsageNote(db.Model):
+    # Kept by the feature itself: not in the admin panel's generic screens.
+    __admin_internal__ = True
+
     __tablename__ = "usage_note"
 
     source = db.Column(db.String(16), primary_key=True)
@@ -82,6 +91,9 @@ class UsageNote(db.Model):
 
 
 class UsageSalt(db.Model):
+    # Kept by the feature itself: not in the admin panel's generic screens.
+    __admin_internal__ = True
+
     __tablename__ = "usage_salt"
 
     day = db.Column(db.Date, primary_key=True)
