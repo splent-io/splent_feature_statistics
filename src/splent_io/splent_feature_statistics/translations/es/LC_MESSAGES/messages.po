@@ -1,11 +1,12 @@
 # Spanish translations for splent_feature_statistics.
-# This file is distributed under the same license as splent_feature_statistics.
+# This file is distributed under the same license as
+# splent_feature_statistics.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: splent_feature_statistics\n"
+"Project-Id-Version:  splent_feature_statistics\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-10-23 12:20+0000\n"
+"POT-Creation-Date: 2026-10-31 11:22+0000\n"
 "PO-Revision-Date: 2026-10-23 12:25+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -20,6 +21,67 @@ msgstr ""
 # merges the catalogs of every feature into one, so a msgid has a single
 # translation in a product and the catalog loaded last decides it: a
 # different word here would rename the admin's entry as well.
-#: src/splent_io/splent_feature_statistics/__init__.py:39
+#: src/splent_io/splent_feature_statistics/__init__.py:49
+#: src/splent_io/splent_feature_statistics/tests/functional/test_menus.py:102
+#: src/splent_io/splent_feature_statistics/tests/functional/test_menus.py:115
 msgid "Dashboard"
 msgstr "Escritorio"
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:65
+msgid "Most downloaded"
+msgstr "Más descargados"
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:67
+msgid "Most viewed"
+msgstr "Más vistos"
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:68
+msgid "Popularity"
+msgstr "Popularidad"
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:71
+#: src/splent_io/splent_feature_statistics/services.py:259
+msgid "Downloads"
+msgstr "Descargas"
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:80
+#: src/splent_io/splent_feature_statistics/services.py:250
+msgid "Views"
+msgstr "Visitas"
+
+#: src/splent_io/splent_feature_statistics/services.py:198
+msgid "Datasets"
+msgstr "Datasets"
+
+#: src/splent_io/splent_feature_statistics/services.py:206
+msgid "Versions"
+msgstr "Versiones"
+
+#: src/splent_io/splent_feature_statistics/services.py:212
+msgid "Authors"
+msgstr "Autores"
+
+#: src/splent_io/splent_feature_statistics/services.py:216
+msgid "Dataset views"
+msgstr "Visitas a datasets"
+
+#: src/splent_io/splent_feature_statistics/services.py:224
+msgid "Dataset downloads"
+msgstr "Descargas de datasets"
+
+#: src/splent_io/splent_feature_statistics/services.py:232
+msgid "File views"
+msgstr "Visitas a ficheros"
+
+#: src/splent_io/splent_feature_statistics/services.py:240
+msgid "File downloads"
+msgstr "Descargas de ficheros"
+
+#: src/splent_io/splent_feature_statistics/services.py:248
+msgid "Most viewed datasets"
+msgstr "Datasets más vistos"
+
+#: src/splent_io/splent_feature_statistics/services.py:257
+msgid "Most downloaded datasets"
+msgstr "Datasets más descargados"
+
