@@ -20,14 +20,13 @@ most, meanwhile. Without Redis it is computed for every page.
 
 from __future__ import annotations
 
-import json
 import logging
 from datetime import date, datetime, timezone
 
 import sqlalchemy as sa
-from flask import current_app
 from flask_babel import lazy_gettext as _l
 
+from splent_framework.cache import feature_cache
 from splent_framework.db import db
 from splent_io.splent_feature_statistics import slots, usage
 from splent_io.splent_feature_statistics.models import DOWNLOAD, VIEW
@@ -42,14 +41,16 @@ TITLE_MAX_LEN = 50
 
 #: The shape of a snapshot; one cached in another shape is built again.
 SNAPSHOT_VERSION = 4
-CACHE_KEY = f"statistics:dashboard:v{SNAPSHOT_VERSION}"
+CACHE_KEY = f"dashboard:v{SNAPSHOT_VERSION}"
 STALE_KEY = f"{CACHE_KEY}:stale"
 LOCK_KEY = f"{CACHE_KEY}:lock"
 CACHE_TTL = 300
 STALE_TTL = 86400
 LOCK_TTL = 60
 
-_redis_clients: dict = {}
+#: Only in the product's Redis: a dashboard kept apart in each process would
+#: show each visitor other figures. Keys under "statistics:".
+_cache = feature_cache(__name__, shared=True)
 
 
 def public_datasets():
@@ -271,39 +272,25 @@ class DashboardService:
 
     def snapshot(self, use_cache: bool = True) -> dict:
         """The hub's figures, from the cache when it holds a fresh copy."""
-        client = self._redis() if use_cache else None
-        if client is None:
+        if not use_cache or not _cache.available:
             return self.build()
-        cached = self._read(client, CACHE_KEY)
+        cached = self._valid(_cache.get_json(CACHE_KEY))
         if cached is not None:
             return cached
-        try:
-            building = client.set(LOCK_KEY, "1", nx=True, ex=LOCK_TTL)
-        except Exception:
-            logger.exception("dashboard cache lock failed")
-            building = True
-        if not building:
-            stale = self._read(client, STALE_KEY)
+        # One worker builds; the others answer the last copy while it does.
+        if not _cache.add(LOCK_KEY, "1", ttl=LOCK_TTL):
+            stale = self._valid(_cache.get_json(STALE_KEY))
             if stale is not None:
                 return stale
         data = self.build()
-        try:
-            payload = json.dumps(data)
-            client.set(CACHE_KEY, payload, ex=CACHE_TTL)
-            client.set(STALE_KEY, payload, ex=STALE_TTL)
-            client.delete(LOCK_KEY)
-        except Exception:
-            logger.exception("dashboard cache write failed")
+        _cache.set_json(CACHE_KEY, data, ttl=CACHE_TTL)
+        _cache.set_json(STALE_KEY, data, ttl=STALE_TTL)
+        _cache.delete(LOCK_KEY)
         return data
 
     def invalidate_cache(self) -> None:
         """Drop the cached snapshot (after an import of usage, say)."""
-        client = self._redis()
-        if client is not None:
-            try:
-                client.delete(CACHE_KEY)
-            except Exception:
-                logger.exception("dashboard cache invalidate failed")
+        _cache.delete(CACHE_KEY)
 
     def build(self) -> dict:
         lineages = Lineages()
@@ -420,32 +407,8 @@ class DashboardService:
     # ── cache ────────────────────────────────────────────────────────────
 
     @staticmethod
-    def _redis():
-        """splent_feature_redis's cache, or None: in the tests, and in a
-        product without it."""
-        config = current_app.config
-        url = config.get("REDIS_CACHE_URL")
-        if config.get("TESTING") or not url:
-            return None
-        client = _redis_clients.get(url)
-        if client is None:
-            try:
-                import redis
-
-                client = _redis_clients[url] = redis.Redis.from_url(url)
-            except Exception:
-                logger.exception("dashboard cache unavailable")
-                return None
-        return client
-
-    @staticmethod
-    def _read(client, key):
-        try:
-            raw = client.get(key)
-            data = json.loads(raw) if raw else None
-        except Exception:
-            logger.exception("dashboard cache read failed")
-            return None
+    def _valid(data):
+        """A snapshot of this shape, or None."""
         if not isinstance(data, dict) or data.get("version") != SNAPSHOT_VERSION:
             return None
         return data
