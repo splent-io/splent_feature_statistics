@@ -27,6 +27,10 @@ def usage_rollup():
 
     rolled = usage.rollup()
     DashboardService().invalidate_cache()
+    if rolled:
+        from splent_io.splent_feature_statistics.search_fields import refresh_search
+
+        refresh_search()
     click.echo(click.style(f"Rolled up {rolled} days of use.", fg="green"))
 
 

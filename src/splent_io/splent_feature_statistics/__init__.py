@@ -29,6 +29,11 @@ def init_feature(app):
     # The hub's own figures, the first of the dashboard's slots (slots.py);
     # the features that know more fill the rest from their init_feature.
     register_core_slots()
+    # How often each dataset is visited and downloaded, for the search
+    # (search_fields.py).
+    from splent_io.splent_feature_statistics.search_fields import register
+
+    register()
 
 
 def register_menus():
