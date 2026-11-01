@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_statistics"
-version = "0.6.0"
+version = "0.7.0"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
@@ -65,6 +65,6 @@ provides = {}
 consumes = {}
 csp      = {}
 bundled  = { "@kurkle/color" = "0.3.4 MIT", "chart.js" = "4.5.1 MIT", "webpack" = "5.112.2 MIT" }
-manifest_sha256 = "2b0c5cb8203ac27362425003ba9f53c19d30af7a12c02be1cad638320f011d84"
+manifest_sha256 = "3fe965c45a0a3ff3287b502db6a9bde4c4dc2b02ab035c8a7619f07e73594e85"
 
 [tool.splent.config]

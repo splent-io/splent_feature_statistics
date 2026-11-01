@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "feature": "splent_feature_statistics",
-  "mode": "development",
+  "mode": "production",
   "entries": {
     "statistics": {
       "type": "module",
@@ -13,8 +13,14 @@
   },
   "files": {
     "statistics.bundle.js": {
-      "size": 1414692,
-      "sha256": "8b95cde0815cc460052e656833016191c616c50cc9d9f108542011baae529a5a"
+      "size": 207099,
+      "sha256": "facbd8c6d17669719131ce39793f95521518558190449df7fb260624023e0814",
+      "sha384": "/4+Qr6dEiBi2ZkKXKCHsGpkk8oRKAOwk6XIpTVhKxwE6JMt/98CXxdzqi/33+Z3S"
+    },
+    "statistics.bundle.js.LICENSE.txt": {
+      "size": 257,
+      "sha256": "a62a998fa1295c373478fe5e1dd3ca2418eaf85db7dd100fa1a14e96a4c3fd41",
+      "sha384": "i934UME3Z8vH9la78ppAK+rI3wl2BxnG0Rhy0ga/gypZxVYofnO5H1fpAnFI+shk"
     }
   },
   "bundled": [
