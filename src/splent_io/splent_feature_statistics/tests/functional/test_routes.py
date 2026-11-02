@@ -225,3 +225,31 @@ def test_the_usage_commands(test_client, make_user, make_dataset):
         assert bad.exit_code != 0
         assert runner.invoke(usage_note, [LEGACY_V2, "--clear"]).exit_code == 0
         assert usage.sources() == []
+
+
+def test_a_ranking_keeps_its_values_in_view(test_app):
+    """A long name used to push the value out of its card, and the whole page
+    past the screen: it is cut with an ellipsis now, and the value stays."""
+    with test_app.test_request_context("/statistics"):
+        html = test_app.jinja_env.from_string(
+            '{% from "statistics/_macros.html" import top_table %}'
+            "{{ top_table('Top', rows, 'Files', 'text-bg-primary', 'hash', "
+            "name_label='Model') }}"
+        ).render(
+            rows=[
+                {
+                    "title": "a_very_long_name.uvl",
+                    "detail": "Its dataset",
+                    "url": "/x",
+                    "value": 3,
+                },
+                {"title": "short.uvl", "url": "/y", "value": 2},
+            ]
+        )
+
+    assert "<table" not in html
+    assert ">Model<" in html and ">Files<" in html
+    assert 'title="a_very_long_name.uvl"' in html
+    assert 'title="Its dataset"' in html
+    assert html.count("text-truncate") == 5
+    assert html.count("flex-shrink-0") == 2
