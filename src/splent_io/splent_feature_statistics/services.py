@@ -54,11 +54,11 @@ _cache = feature_cache(__name__, shared=True)
 
 
 def public_datasets():
-    """The filter on datasets that keeps what anyone may read: dataset's
-    access policy (DS-2)."""
+    """The filter on datasets that keeps what the hub lists: dataset's access
+    policy (DS-2)."""
     from splent_io.splent_feature_dataset.access import DatasetAccessPolicy
 
-    return DatasetAccessPolicy.public_clause()
+    return DatasetAccessPolicy.listed_clause()
 
 
 def _published(dataset) -> datetime:

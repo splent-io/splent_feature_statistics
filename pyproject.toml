@@ -45,7 +45,7 @@ usage-note = { usage = "SOURCE [NOTE] [OPTIONS]", help = "Set what the dashboard
 usage-rollup = { usage = "", help = "Roll the days of use that are over up into their daily figures, and delete their raw events and salts. The first visit of a day does it too, so this is for a hub nobody visited today." }
 
 [tool.splent.contract.requires]
-features = ["dataset>=0.4.0"]
+features = ["dataset>=0.17.0"]
 features_optional = ["hubfile", "public"]
 env_vars = []
 signals  = ["dataset-downloaded", "dataset-viewed", "hubfile-downloaded", "hubfile-viewed"]
