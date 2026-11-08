@@ -1,0 +1,83 @@
+# Translations template for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-10-31 11:22+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: src/splent_io/splent_feature_statistics/__init__.py:49
+#: src/splent_io/splent_feature_statistics/tests/functional/test_menus.py:102
+#: src/splent_io/splent_feature_statistics/tests/functional/test_menus.py:115
+msgid "Dashboard"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:65
+msgid "Most downloaded"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:67
+msgid "Most viewed"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:68
+msgid "Popularity"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:71
+#: src/splent_io/splent_feature_statistics/services.py:259
+msgid "Downloads"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/search_fields.py:80
+#: src/splent_io/splent_feature_statistics/services.py:250
+msgid "Views"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:198
+msgid "Datasets"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:206
+msgid "Versions"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:212
+msgid "Authors"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:216
+msgid "Dataset views"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:224
+msgid "Dataset downloads"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:232
+msgid "File views"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:240
+msgid "File downloads"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:248
+msgid "Most viewed datasets"
+msgstr ""
+
+#: src/splent_io/splent_feature_statistics/services.py:257
+msgid "Most downloaded datasets"
+msgstr ""
+
