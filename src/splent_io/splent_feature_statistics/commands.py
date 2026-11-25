@@ -38,7 +38,7 @@ def usage_rollup():
     "usage-note",
     help=(
         "Set what the dashboard says next to the figures of SOURCE (legacy_v2, "
-        "the use carried over from uvlhub 2.12), and until which day they go."
+        "the use a migration carried over), and until which day they go."
     ),
 )
 @click.argument("source")

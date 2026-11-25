@@ -120,7 +120,7 @@ def test_the_figures_read_the_days_rolled_up_and_the_ones_that_are_not(
     draft = make_dataset(user, doi=None)
     db.session.add_all(
         [
-            # What the migration carries over from uvlhub 2.12 (DM-5).
+            # What a migration from an older hub carries over (DM-5).
             UsageDaily(
                 target_type=DATASET,
                 target_id=dataset.id,

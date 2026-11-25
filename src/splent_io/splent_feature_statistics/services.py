@@ -7,11 +7,11 @@ withdrawn. A dataset counts once per lineage, at the version it shows
 (D15), and its versions apart. The use comes from the registry of use
 (usage.py), the hub's own days and the ones the migration carried over
 (DM-5) together, and the dashboard says how much of it each source holds.
-What a hub of a kind adds (the feature models of uvlhub, the votes) comes
+What a hub of a kind adds (uvl's feature models, the votes) comes
 from the features that know it, through the dashboard's slots (slots.py).
 
-uvlhub kept six counters in a table, read and written back on every visit,
-and a command to rebuild them when they drifted. Both are gone: the
+Six counters in a table, read and written back on every visit, and a
+command to rebuild them when they drifted, are gone: the
 snapshot is computed from the records, and cached for CACHE_TTL seconds in
 the cache of splent_feature_redis (REDIS_CACHE_URL). One process builds it
 at a time (a SET NX lock); the others serve the last one, a day old at
@@ -399,7 +399,7 @@ class DashboardService:
         if len(title) > TITLE_MAX_LEN:
             title = title[:TITLE_MAX_LEN] + "…"
         try:
-            url = dataset.get_uvlhub_doi_path()
+            url = dataset.landing_path()
         except Exception:
             url = "#"
         return {"title": title, "url": url, "value": value}

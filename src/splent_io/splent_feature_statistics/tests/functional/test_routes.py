@@ -56,8 +56,8 @@ def test_the_charts_are_specs_of_plain_data(
 def test_the_use_carried_over_shows_beside_the_hubs_own_with_its_note(
     test_client, make_user, make_dataset, isolated_slots
 ):
-    """DM-5: the daily figures of uvlhub 2.12 apart from this hub's, and the
-    note that says how they were counted."""
+    """DM-5: the daily figures a migration carried over apart from this
+    hub's, and the note that says how they were counted."""
     from splent_io.splent_feature_statistics import usage
 
     with test_client.application.app_context():
@@ -215,13 +215,13 @@ def test_the_usage_commands(test_client, make_user, make_dataset):
         runner = CliRunner()
         rolled = runner.invoke(usage_rollup)
         noted = runner.invoke(
-            usage_note, [LEGACY_V2, "From uvlhub 2.12.", "--until", "2026-11-30"]
+            usage_note, [LEGACY_V2, "From the previous hub.", "--until", "2026-11-30"]
         )
         bad = runner.invoke(usage_note, [LEGACY_V2, "x", "--until", "soon"])
 
         assert "Rolled up 0 days of use." in rolled.output, rolled.output
         assert noted.exit_code == 0, noted.output
-        assert usage.sources()[0]["note"] == "From uvlhub 2.12."
+        assert usage.sources()[0]["note"] == "From the previous hub."
         assert bad.exit_code != 0
         assert runner.invoke(usage_note, [LEGACY_V2, "--clear"]).exit_code == 0
         assert usage.sources() == []

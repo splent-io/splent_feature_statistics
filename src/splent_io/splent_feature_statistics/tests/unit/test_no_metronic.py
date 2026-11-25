@@ -1,9 +1,8 @@
 """No Metronic left in the feature's own templates, scripts and styles.
 
-uvlhub's previous shell was Metronic, Keenthemes' commercial theme, and the
-feature drew with it: keenicons (ki-*), its menu classes, its data-kt-
-attributes and its KT* globals. The shell is AdminKit now, which has none of
-them, so a leftover draws nothing (a blank icon, an unstyled menu) or calls a
+The feature once drew with Metronic, Keenthemes' commercial theme:
+keenicons (ki-*), its menu classes, its data-kt- attributes and its KT*
+globals. SPLENT's shells have none of them, so a leftover draws nothing (a blank icon, an unstyled menu) or calls a
 global nobody defines, and its licence lets no product of the line ship it.
 `splent check:vendor` looks for the same in a product and the releases it
 pins; this guard keeps the working copy clean before there is a release.

@@ -41,8 +41,7 @@ def register_menus():
 
     In the site section, which visitors and accounts see alike, after
     explore's. It replaces the layout.sidebar.top hook that drew the link
-    in the markup of uvlhub's previous shell: only uvlhub composes
-    statistics, so there is no minor that keeps both.
+    in the markup of an older shell, with no minor that keeps both.
     """
     register_menu_item(
         "statistics",

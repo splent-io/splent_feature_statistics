@@ -125,6 +125,6 @@ def test_the_features_fill_the_slots_and_a_slot_that_fails_is_left_out(
     assert snapshot["kpis"]["models"] == 7 and "broken" not in snapshot["kpis"]
     assert seen[0].shown_ids == [dataset.id] == seen[0].public_ids
     assert snapshot["tops"]["mine"] == [
-        {"title": "Counted", "url": dataset.get_uvlhub_doi_path(), "value": 42}
+        {"title": "Counted", "url": dataset.landing_path(), "value": 42}
     ]
     assert snapshot["sections"] == {"corpus": {"files": 1}}

@@ -26,7 +26,7 @@ exclude = ["*.tests", "*.tests.*"]
 cli_version = "1.25.1"
 
 [tool.splent.contract]
-description = "Hub statistics derived from the records: the /statistics dashboard and the home card, with datasets counted by lineage and by version, distinct authors, a deduplicated registry of use (a visitor a day, no cookies, robots, owners and drafts left out) that holds the daily history carried over from uvlhub 2.12 with its public note, slots the features fill with KPIs, tables, sections and exports, and the CSV/JSON exports at uvlhub 2.12's addresses"
+description = "Hub statistics derived from the records: the /statistics dashboard and the home card, with datasets counted by lineage and by version, distinct authors, a deduplicated registry of use (a visitor a day, no cookies, robots, owners and drafts left out) that holds the daily history a migration carried over with its public note, slots the features fill with KPIs, tables, sections and exports, and the CSV/JSON exports at their long-standing addresses"
 archetype = "full"
 
 [tool.splent.contract.provides]
@@ -41,7 +41,7 @@ translations = ["es"]
 docker     = []
 
 [tool.splent.contract.provides.commands_help]
-usage-note = { usage = "SOURCE [NOTE] [OPTIONS]", help = "Set what the dashboard says next to the figures of SOURCE (legacy_v2, the use carried over from uvlhub 2.12), and until which day they go." }
+usage-note = { usage = "SOURCE [NOTE] [OPTIONS]", help = "Set what the dashboard says next to the figures of SOURCE (legacy_v2, the use a migration carried over), and until which day they go." }
 usage-rollup = { usage = "", help = "Roll the days of use that are over up into their daily figures, and delete their raw events and salts. The first visit of a day does it too, so this is for a hub nobody visited today." }
 
 [tool.splent.contract.requires]

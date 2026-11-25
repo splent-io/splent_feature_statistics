@@ -22,7 +22,7 @@
     </h2>
     {% if dashboard_exports %}
     <div class="d-flex gap-2">
-        {#- The first export at uvlhub 2.12's addresses, the rest by key. -#}
+        {#- The first export at the export's own addresses, the rest by key. -#}
         {% for export in dashboard_exports %}
         {% set key = none if loop.first else export.key %}
         <a href="{{ url_for('statistics.export_csv', export=key) }}" class="btn btn-sm btn-outline-primary"
@@ -159,8 +159,8 @@
     </div>
 </div>
 
-{#- What the features add below the hub's figures: factlabel's
-    characterisation of the corpus in uvlhub. -#}
+{#- What the features add below the hub's figures, such as factlabel's
+    characterisation of the corpus. -#}
 {% for slot, data in dashboard_sections %}
 {% with section = data %}{% include slot.template %}{% endwith %}
 {% endfor %}

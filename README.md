@@ -61,7 +61,7 @@ once, by ORCID or by name, and an anonymous dataset names none. The series
 are twelve months, the current one last, and a chart with nothing in it
 says so instead.
 
-uvlhub's table of six counters, written back on every visit, and its
+The table of six counters, written back on every visit, and its
 `counters-sync` are gone (migration `statistics0002_usage`).
 
 ## The registry of use
@@ -75,12 +75,12 @@ day rolls the days before up into `usage_daily` and deletes their events
 and their salts; `splent feature:statistics usage-rollup` does it by hand.
 
 `usage_daily` holds the hub's own days (`source = "live"`) and the daily
-aggregates the migration carries over from uvlhub 2.12 (`legacy_v2`,
+aggregates a migration from an older hub carries over (`legacy_v2`,
 DM-5). The dashboard counts both, and its "Where the use comes from" shows
 each source apart with its note, which says how it was counted:
 
 ```bash
-splent feature:statistics usage-note legacy_v2 "Use before 1 December 2026 comes from uvlhub.io 2.12 ..." --until 2026-11-30
+splent feature:statistics usage-note legacy_v2 "Use before 1 December 2026 comes from the previous version of the hub ..." --until 2026-11-30
 ```
 
 ## Slots
@@ -89,7 +89,7 @@ What a hub of a kind adds comes from the features that know it, which fill
 the dashboard's slots (`slots.py`) from their init_feature, so statistics
 names none of them:
 
-| Slot | What it is | In uvlhub |
+| Slot | What it is | For example |
 |------|------------|-----------|
 | `register_kpi` | A number in the top row, and on the home card with `home=True` | uvl's feature models |
 | `register_top` | A table of datasets, best first | uvl's most models, rating's best and worst rated |
@@ -101,8 +101,8 @@ the public versions and the version each lineage shows; a slot that fails
 is left out and logged. Charts are plain data (`chart(id, spec)`), which
 the dashboard's script draws, so a section brings no script.
 
-`/statistics/export.csv` and `/statistics/export.json` (uvlhub 2.12's
-addresses, CO-1) serve the first export, `?export=<key>` another, and a
+`/statistics/export.csv` and `/statistics/export.json` (the addresses the
+export always had, CO-1) serve the first export, `?export=<key>` another, and a
 hub with none answers 404. The text cells of the CSV that a spreadsheet
 would run as a formula start with an apostrophe.
 

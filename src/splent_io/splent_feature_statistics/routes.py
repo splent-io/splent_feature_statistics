@@ -32,9 +32,9 @@ def index():
 # Reproducibility exports
 #
 # A table anyone may download, one row per item, as a feature registers it
-# (slots.register_export): factlabel's metrics of the corpus in uvlhub, one
-# row per UVL model. /statistics/export.csv and /statistics/export.json are
-# uvlhub 2.12's addresses (CO-1), and serve the first export; ?export=<key>
+# (slots.register_export): factlabel's metrics of the corpus, one row per
+# UVL model. /statistics/export.csv and /statistics/export.json are the
+# addresses the export always had (CO-1), and serve the first export; ?export=<key>
 # asks for another. A hub with none answers 404.
 # ─────────────────────────────────────────────────────────────────────────────
 

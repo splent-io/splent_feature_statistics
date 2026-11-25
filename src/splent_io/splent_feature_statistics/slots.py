@@ -4,7 +4,7 @@ features that know it, so statistics names none of them (DC-7).
 statistics counts what every hub has: its datasets, as lineages and as
 versions (D15), their authors, and how often they are viewed and
 downloaded. The rest belongs to the features that know it, which fill the
-dashboard's slots from their init_feature. In uvlhub uvl counts the feature
+dashboard's slots from their init_feature. uvl counts the feature
 models, factlabel adds the characterisation of the corpus and its export,
 and rating the best and worst rated datasets; a hub of another kind fills
 them with its own, or leaves them empty:

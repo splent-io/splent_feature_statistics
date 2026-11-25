@@ -3,8 +3,7 @@
 The sidebar link was a layout.sidebar.top hook that drew Metronic's markup,
 which only a Metronic shell could show. statistics now registers the entry
 and the shell draws it: in the site section, after explore's, for visitors
-and accounts alike. Only uvlhub composes statistics, so the hook is gone
-with no minor that keeps both.
+and accounts alike. The hook is gone with no minor that keeps both.
 """
 
 import importlib.util

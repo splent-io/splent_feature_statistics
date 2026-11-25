@@ -2,8 +2,8 @@
 
 - home.aside: the "Hub statistics" card, in the side column of the home page:
   the figures of the dashboard's snapshot that its slots mark for the home
-  (the datasets, their views and downloads, and what the features add, the
-  feature models of uvlhub).
+  (the datasets, their views and downloads, and what the features add,
+  such as uvl's feature models).
 
 The "Dashboard" entry of the sidebar is no hook: init_feature registers it in
 the framework's menu registry, and the shell draws it.

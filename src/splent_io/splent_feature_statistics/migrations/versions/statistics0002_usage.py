@@ -3,7 +3,7 @@
 The six counters of ``statistics``, read and written back on every visit,
 go: every figure comes from the records now. ``usage_event`` keeps a
 visitor a day, ``usage_daily`` the days gone by, the hub's own and the
-ones the migration from uvlhub 2.12 carries over (source legacy_v2),
+ones a migration from an older hub carries over (source legacy_v2),
 ``usage_note`` what the dashboard says of a source, and ``usage_salt`` the
 salt of each day not rolled up yet.
 
