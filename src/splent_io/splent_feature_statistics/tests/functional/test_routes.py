@@ -81,7 +81,7 @@ def test_the_use_carried_over_shows_beside_the_hubs_own_with_its_note(
 
     assert "legacy_v2" in history and "This hub" in history
     assert "Counted once a visitor a day." in history
-    assert "2025-03-01 to 2026-11-30" in history
+    assert "2025-03-01 – 2026-11-30" in history
 
 
 def test_a_hub_with_no_export_answers_404(test_client, isolated_slots):

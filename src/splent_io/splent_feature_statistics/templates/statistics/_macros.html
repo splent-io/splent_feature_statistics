@@ -58,7 +58,7 @@
             {% endfor %}
         </ol>
         {% else %}
-        <p class="text-muted p-4 mb-0">Nothing to show yet.</p>
+        <p class="text-muted p-4 mb-0">{{ _('Nothing to show yet.') }}</p>
         {% endif %}
     </div>
 </div>
@@ -77,18 +77,18 @@
         <table class="table mb-0">
             <tbody>
                 <tr><td class="ps-4 text-muted">n</td>           <td class="text-end pe-4 fw-semibold">{{ summary.count }}</td></tr>
-                <tr><td class="ps-4 text-muted">min</td>         <td class="text-end pe-4">{{ summary.min }}</td></tr>
+                <tr><td class="ps-4 text-muted">{{ _('minimum') }}</td>         <td class="text-end pe-4">{{ summary.min }}</td></tr>
                 <tr><td class="ps-4 text-muted">Q1</td>          <td class="text-end pe-4">{{ summary.q1 }}</td></tr>
-                <tr><td class="ps-4 text-muted">median</td>      <td class="text-end pe-4 fw-semibold">{{ summary.median }}</td></tr>
+                <tr><td class="ps-4 text-muted">{{ _('median') }}</td>      <td class="text-end pe-4 fw-semibold">{{ summary.median }}</td></tr>
                 <tr><td class="ps-4 text-muted">Q3</td>          <td class="text-end pe-4">{{ summary.q3 }}</td></tr>
                 <tr><td class="ps-4 text-muted">p90</td>         <td class="text-end pe-4">{{ summary.p90 }}</td></tr>
-                <tr><td class="ps-4 text-muted">max</td>         <td class="text-end pe-4">{{ summary.max }}</td></tr>
-                <tr><td class="ps-4 text-muted">mean</td>        <td class="text-end pe-4">{{ summary.mean }}</td></tr>
-                <tr><td class="ps-4 text-muted">stddev</td>      <td class="text-end pe-4">{{ summary.stddev }}</td></tr>
+                <tr><td class="ps-4 text-muted">{{ _('maximum') }}</td>         <td class="text-end pe-4">{{ summary.max }}</td></tr>
+                <tr><td class="ps-4 text-muted">{{ _('mean') }}</td>        <td class="text-end pe-4">{{ summary.mean }}</td></tr>
+                <tr><td class="ps-4 text-muted">{{ _('stddev') }}</td>      <td class="text-end pe-4">{{ summary.stddev }}</td></tr>
             </tbody>
         </table>
         {% else %}
-        <p class="text-muted p-4 mb-0">Nothing to show yet.</p>
+        <p class="text-muted p-4 mb-0">{{ _('Nothing to show yet.') }}</p>
         {% endif %}
     </div>
 </div>
@@ -107,8 +107,8 @@
         <table class="table align-middle mb-0">
             <thead>
                 <tr class="text-muted fw-bold small text-uppercase">
-                    <th class="ps-4">Type</th>
-                    <th class="text-end pe-4">Count</th>
+                    <th class="ps-4">{{ _('Type') }}</th>
+                    <th class="text-end pe-4">{{ _('Count') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -121,7 +121,7 @@
             </tbody>
         </table>
         {% else %}
-        <p class="text-muted p-4 mb-0">Nothing to show yet.</p>
+        <p class="text-muted p-4 mb-0">{{ _('Nothing to show yet.') }}</p>
         {% endif %}
     </div>
 </div>

@@ -85,3 +85,55 @@ msgstr "Datasets más vistos"
 msgid "Most downloaded datasets"
 msgstr "Datasets más descargados"
 
+msgid "Count"
+msgstr "Cantidad"
+
+msgid "Datasets and versions published per month (last 12 months)"
+msgstr "Datasets y versiones publicados al mes (últimos 12 meses)"
+
+msgid "Downloads and views per month (last 12 months)"
+msgstr "Descargas y visitas al mes (últimos 12 meses)"
+
+msgid "Home"
+msgstr "Inicio"
+
+msgid "Hub statistics"
+msgstr "Estadísticas del repositorio"
+
+msgid "Nothing to show yet."
+msgstr "Todavía no hay datos."
+
+msgid "Platform usage"
+msgstr "Uso de la plataforma"
+
+msgid "Source"
+msgstr "Origen"
+
+msgid "This hub"
+msgstr "Este repositorio"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "View full dashboard"
+msgstr "Ver el panel completo"
+
+msgid "Where the use comes from"
+msgstr "De dónde viene el uso"
+
+
+msgid "mean"
+msgstr "media"
+
+msgid "median"
+msgstr "mediana"
+
+
+msgid "stddev"
+msgstr "desv. típica"
+
+msgid "minimum"
+msgstr "mínimo"
+
+msgid "maximum"
+msgstr "máximo"

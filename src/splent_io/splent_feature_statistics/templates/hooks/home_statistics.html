@@ -7,7 +7,7 @@
     <div class="card-body p-4">
       <h2 class="h4 fw-bold mb-4">
         {{ icon('bar-chart-2', size=24, class_='me-2 text-primary') }}
-        Hub statistics
+        {{ _('Hub statistics') }}
       </h2>
       <div class="row g-4">
         {% for slot, value in figures %}
@@ -21,7 +21,7 @@
       <div class="text-end mt-4">
         <a href="{{ url_for('statistics.index') }}" class="btn btn-sm btn-light text-muted">
           {{ icon('bar-chart-2', size=14, class_='me-1') }}
-          View full dashboard
+          {{ _('View full dashboard') }}
         </a>
       </div>
     </div>

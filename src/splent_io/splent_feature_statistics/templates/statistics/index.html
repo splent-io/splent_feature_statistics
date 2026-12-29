@@ -7,8 +7,8 @@
 
 {% block breadcrumb %}
 <ol class="breadcrumb text-muted fs-6 fw-semibold">
-    <li class="breadcrumb-item"><a href="/">Home</a></li>
-    <li class="breadcrumb-item text-muted">Dashboard</li>
+    <li class="breadcrumb-item"><a href="/">{{ _('Home') }}</a></li>
+    <li class="breadcrumb-item text-muted">{{ _('Dashboard') }}</li>
 </ol>
 {% endblock %}
 
@@ -18,7 +18,7 @@
 <div class="d-flex align-items-center justify-content-between mb-4">
     <h2 class="mb-0">
         {{ icon('server', size=24, class_='me-2 text-primary') }}
-        Platform usage
+        {{ _('Platform usage') }}
     </h2>
     {% if dashboard_exports %}
     <div class="d-flex gap-2">
@@ -52,24 +52,24 @@
     <div class="card-header">
         <h3 class="card-title mb-0">
             {{ icon('clock', size=24, class_='me-2 text-secondary') }}
-            Where the use comes from
+            {{ _('Where the use comes from') }}
         </h3>
     </div>
     <div class="card-body p-0 table-responsive">
         <table class="table align-middle mb-0">
             <thead>
                 <tr class="text-muted fw-bold small text-uppercase">
-                    <th class="ps-4">Source</th>
-                    <th class="text-end">Dataset views</th>
-                    <th class="text-end">Dataset downloads</th>
-                    <th class="text-end">File views</th>
-                    <th class="text-end pe-4">File downloads</th>
+                    <th class="ps-4">{{ _('Source') }}</th>
+                    <th class="text-end">{{ _('Dataset views') }}</th>
+                    <th class="text-end">{{ _('Dataset downloads') }}</th>
+                    <th class="text-end">{{ _('File views') }}</th>
+                    <th class="text-end pe-4">{{ _('File downloads') }}</th>
                 </tr>
             </thead>
             <tbody>
                 {% set live = snapshot.usage.get("live", {}) %}
                 <tr>
-                    <td class="ps-4 fw-semibold">This hub</td>
+                    <td class="ps-4 fw-semibold">{{ _('This hub') }}</td>
                     <td class="text-end">{{ live.get("dataset_view", 0) | format_thousands }}</td>
                     <td class="text-end">{{ live.get("dataset_download", 0) | format_thousands }}</td>
                     <td class="text-end">{{ live.get("hubfile_view", 0) | format_thousands }}</td>
@@ -82,7 +82,7 @@
                         <span class="fw-semibold">{{ source.source }}</span>
                         {% if source.first_day or source.last_day %}
                         <span class="text-muted small d-block">
-                            {{ source.first_day or "…" }} to {{ source.last_day or "…" }}
+                            {{ source.first_day or "…" }} – {{ source.last_day or "…" }}
                         </span>
                         {% endif %}
                     </td>
@@ -105,7 +105,7 @@
     <div class="card-header">
         <h3 class="card-title mb-0">
             {{ icon('trending-up', size=24, class_='me-2 text-primary') }}
-            Datasets and versions published per month (last 12 months)
+            {{ _('Datasets and versions published per month (last 12 months)') }}
         </h3>
     </div>
     <div class="card-body">
@@ -144,7 +144,7 @@
     <div class="card-header">
         <h3 class="card-title mb-0">
             {{ icon('activity', size=24, class_='me-2 text-danger') }}
-            Downloads and views per month (last 12 months)
+            {{ _('Downloads and views per month (last 12 months)') }}
         </h3>
     </div>
     <div class="card-body">
