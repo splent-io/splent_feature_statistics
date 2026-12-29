@@ -51,7 +51,3 @@ def register_menus():
         section="site",
         order=20,
     )
-
-
-def inject_context_vars(app):
-    return {}

@@ -1,8 +1,8 @@
 import csv
 import io
 import json
-from datetime import datetime
 
+from splent_framework.dates import utcnow
 from flask import Response, abort, render_template, request, stream_with_context
 
 from splent_io.splent_feature_statistics import slots, statistics_bp
@@ -60,7 +60,7 @@ def _export_or_404():
 
 
 def _filename(export, extension: str) -> str:
-    return f"{export.filename}-{datetime.utcnow().strftime('%Y%m%d')}.{extension}"
+    return f"{export.filename}-{utcnow().strftime('%Y%m%d')}.{extension}"
 
 
 @statistics_bp.route("/statistics/export.csv", methods=["GET"])
