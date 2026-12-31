@@ -41,10 +41,10 @@ def popularity(datasets: list) -> list[dict]:
 
 def _field(name):
     def batch(items):
-        key = (id(items), len(items))
-        if _last.get("key") != key:
-            _last.clear()
-            _last.update(key=key, values=popularity(items))
+        # The list itself is kept: its id alone could be that of another one,
+        # once this is gone.
+        if _last.get("items") is not items:
+            _last.update(items=items, values=popularity(items))
         return [values[name] for values in _last["values"]]
 
     return batch
