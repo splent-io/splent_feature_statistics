@@ -33,18 +33,16 @@ import re
 import secrets
 from datetime import date, datetime, timezone
 
-import sqlalchemy as sa
-from sqlalchemy.dialects.mysql import insert as mysql_insert
-
 from splent_framework.db import db
 from splent_io.splent_feature_statistics.models import (
     DATASET,
     HUBFILE,
     LIVE,
-    UsageDaily,
-    UsageEvent,
     UsageNote,
-    UsageSalt,
+)
+from splent_io.splent_feature_statistics.repositories import (
+    UsageNoteRepository,
+    UsageRepository,
 )
 
 logger = logging.getLogger(__name__)
@@ -79,15 +77,9 @@ def _visitor(user, request) -> str:
 def _salt(connection, day: date) -> tuple[str, bool]:
     """The salt of ``day``, and whether this call made it: the first event
     of a day makes it, and only that one rolls the days before up."""
-    made = connection.execute(
-        sa.insert(UsageSalt)
-        .prefix_with("IGNORE")
-        .values(day=day, salt=secrets.token_hex(32))
-    ).rowcount
-    salt = connection.execute(
-        sa.select(UsageSalt.salt).where(UsageSalt.day == day)
-    ).scalar_one()
-    return salt, bool(made)
+    repository = UsageRepository()
+    made = repository.add_salt(connection, day, secrets.token_hex(32))
+    return repository.salt_of(connection, day), made
 
 
 def visitor_hash(salt: str, visitor: str) -> str:
@@ -123,17 +115,13 @@ def record(target_type: str, target_id: int, kind: str, dataset) -> bool:
     try:
         with db.engine.begin() as connection:
             salt, first_of_the_day = _salt(connection, day)
-            connection.execute(
-                mysql_insert(UsageEvent.__table__)
-                .values(
-                    target_type=target_type,
-                    target_id=target_id,
-                    kind=kind,
-                    day=day,
-                    visitor_hash=visitor_hash(salt, _visitor(user, request)),
-                    hits=1,
-                )
-                .on_duplicate_key_update(hits=UsageEvent.__table__.c.hits + 1)
+            UsageRepository().add_visit(
+                connection,
+                target_type=target_type,
+                target_id=target_id,
+                kind=kind,
+                day=day,
+                visitor_hash=visitor_hash(salt, _visitor(user, request)),
             )
         if first_of_the_day:
             rollup(before=day)
@@ -148,30 +136,17 @@ def rollup(before: date | None = None) -> int:
     usage_daily, as the hub's own (LIVE), and delete them with their salts.
     Answers how many days of a target it rolled up."""
     before = before or today()
-    daily = UsageDaily.__table__
+    repository = UsageRepository()
     with db.engine.begin() as connection:
-        rolled = connection.execute(
-            sa.text(
-                f"INSERT INTO {daily.name} "
-                "(target_type, target_id, kind, day, source, visitors, records) "
-                "SELECT target_type, target_id, kind, day, :source, COUNT(*), "
-                "SUM(hits) FROM usage_event WHERE day < :before "
-                "GROUP BY target_type, target_id, kind, day "
-                "ON DUPLICATE KEY UPDATE "
-                f"visitors = {daily.name}.visitors + VALUES(visitors), "
-                f"records = {daily.name}.records + VALUES(records)"
-            ),
-            {"source": LIVE, "before": before},
-        ).rowcount
-        connection.execute(sa.delete(UsageEvent).where(UsageEvent.day < before))
-        connection.execute(sa.delete(UsageSalt).where(UsageSalt.day < before))
+        rolled = repository.roll_up(connection, before)
+        repository.delete_events(connection, before)
     return rolled
 
 
 def set_note(source: str, note: str | None, until: date | None = None) -> None:
     """What the dashboard says next to ``source``'s figures, or nothing
     with no ``note``."""
-    existing = db.session.get(UsageNote, source)
+    existing = UsageNoteRepository().get_by_id(source)
     if not note:
         if existing is not None:
             db.session.delete(existing)
@@ -185,69 +160,13 @@ def set_note(source: str, note: str | None, until: date | None = None) -> None:
 # ── Reading ──────────────────────────────────────────────────────────────
 
 
-def _hubfiles():
-    """hubfile's table, when the product has it: the files' dataset."""
-    return db.metadata.tables.get("hubfiles")
-
-
-def visits():
-    """Every visitor a day as rows (source, target_type, target_id, kind,
-    day, visitors, records): the days rolled up, and the events of the
-    days that are not, which are this hub's own."""
-    daily = sa.select(
-        UsageDaily.source,
-        UsageDaily.target_type,
-        UsageDaily.target_id,
-        UsageDaily.kind,
-        UsageDaily.day,
-        UsageDaily.visitors,
-        UsageDaily.records,
-    )
-    live = sa.select(
-        sa.literal(LIVE).label("source"),
-        UsageEvent.target_type,
-        UsageEvent.target_id,
-        UsageEvent.kind,
-        UsageEvent.day,
-        sa.literal(1).label("visitors"),
-        UsageEvent.hits.label("records"),
-    )
-    return sa.union_all(daily, live).subquery("visits")
-
-
-def _of_public(rows, target_type: str, public_ids: list[int]):
-    """The visits of ``target_type`` whose dataset anyone may read now,
-    and the dataset each one counts for."""
-    if target_type == DATASET:
-        dataset_id = rows.c.target_id
-        query = sa.select(rows, dataset_id.label("dataset_id"))
-    else:
-        hubfiles = _hubfiles()
-        if hubfiles is None:
-            return None
-        query = sa.select(rows, hubfiles.c.dataset_id.label("dataset_id")).join(
-            hubfiles, hubfiles.c.id == rows.c.target_id
-        )
-        dataset_id = hubfiles.c.dataset_id
-    return query.where(
-        rows.c.target_type == target_type, dataset_id.in_(public_ids or [-1])
-    )
-
-
 def totals(public_ids: list[int]) -> dict[str, dict[str, int]]:
     """Visitors by source and by "<target>_<kind>" (dataset_view,
     hubfile_download...), of what anyone may read now."""
+    repository = UsageRepository()
     found: dict[str, dict[str, int]] = {}
     for target_type in (DATASET, HUBFILE):
-        query = _of_public(visits(), target_type, public_ids)
-        if query is None:
-            continue
-        counted = query.subquery()
-        for source, kind, visitors in db.session.execute(
-            sa.select(
-                counted.c.source, counted.c.kind, sa.func.sum(counted.c.visitors)
-            ).group_by(counted.c.source, counted.c.kind)
-        ):
+        for source, kind, visitors in repository.by_source(target_type, public_ids):
             found.setdefault(source, {})[f"{target_type}_{kind}"] = int(visitors or 0)
     return found
 
@@ -255,42 +174,20 @@ def totals(public_ids: list[int]) -> dict[str, dict[str, int]]:
 def per_month(public_ids: list[int], kind: str, since: date) -> dict[str, int]:
     """Dataset visitors of ``kind`` by month ("YYYY-MM") since ``since``,
     every source together."""
-    counted = _of_public(visits(), DATASET, public_ids).subquery()
-    month = sa.func.date_format(counted.c.day, "%Y-%m")
-    rows = db.session.execute(
-        sa.select(month, sa.func.sum(counted.c.visitors))
-        .where(counted.c.kind == kind, counted.c.day >= since)
-        .group_by(month)
-    )
+    rows = UsageRepository().by_month(public_ids, kind, since)
     return {label: int(count or 0) for label, count in rows}
 
 
 def per_dataset(public_ids: list[int], kind: str) -> dict[int, int]:
     """Dataset visitors of ``kind`` by dataset, every source together."""
-    counted = _of_public(visits(), DATASET, public_ids).subquery()
-    rows = db.session.execute(
-        sa.select(counted.c.dataset_id, sa.func.sum(counted.c.visitors))
-        .where(counted.c.kind == kind)
-        .group_by(counted.c.dataset_id)
-    )
+    rows = UsageRepository().by_dataset(public_ids, kind)
     return {int(dataset_id): int(count or 0) for dataset_id, count in rows}
 
 
 def sources() -> list[dict]:
     """The sources other than this hub's own: their days and their note."""
-    spans = {
-        source: (first, last)
-        for source, first, last in db.session.execute(
-            sa.select(
-                UsageDaily.source,
-                sa.func.min(UsageDaily.day),
-                sa.func.max(UsageDaily.day),
-            )
-            .where(UsageDaily.source != LIVE)
-            .group_by(UsageDaily.source)
-        )
-    }
-    notes = {note.source: note for note in UsageNote.query.all()}
+    spans = {source: (first, last) for source, first, last in UsageRepository().spans()}
+    notes = UsageNoteRepository().by_source()
     found = []
     for source in sorted(set(spans) | {s for s in notes if s != LIVE}):
         first, last = spans.get(source, (None, None))

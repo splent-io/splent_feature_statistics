@@ -23,13 +23,13 @@ from __future__ import annotations
 import logging
 from datetime import date, datetime, timezone
 
-import sqlalchemy as sa
 from flask_babel import lazy_gettext as _l
 
 from splent_framework.cache import feature_cache
 from splent_framework.db import db
 from splent_io.splent_feature_statistics import slots, usage
 from splent_io.splent_feature_statistics.models import DOWNLOAD, VIEW
+from splent_io.splent_feature_statistics.repositories import DatasetRepository
 from splent_io.splent_feature_statistics.slots import DashboardContext
 
 logger = logging.getLogger(__name__)
@@ -82,15 +82,9 @@ class Lineages:
     and the one each lineage shows, its newest public one (D15)."""
 
     def __init__(self):
-        from splent_io.splent_feature_dataset.models import DataSet, DSMetaData
-
-        parents = dict(db.session.query(DataSet.id, DataSet.dataset_origin_id).all())
-        self.versions = (
-            db.session.query(DataSet)
-            .join(DSMetaData, DataSet.ds_meta_data_id == DSMetaData.id)
-            .filter(public_datasets())
-            .all()
-        )
+        repository = DatasetRepository()
+        parents = repository.origins()
+        self.versions = repository.listed(public_datasets())
         self.by_id = {dataset.id: dataset for dataset in self.versions}
         self.roots = {
             dataset.id: self._root(dataset.id, parents) for dataset in self.versions
@@ -141,34 +135,7 @@ def _usage(kind: str):
 
 
 def distinct_authors(context: DashboardContext) -> int:
-    """The authors of what anyone may read, each once: by ORCID when the
-    credit has one, else by their name as written. An anonymous dataset
-    names nobody (DS-3)."""
-    from splent_io.splent_feature_dataset.models import (
-        Author,
-        DataSet,
-        DatasetVisibility,
-        DSMetaData,
-    )
-
-    identity = sa.func.coalesce(
-        sa.func.nullif(sa.func.trim(Author.orcid), ""),
-        sa.func.lower(sa.func.trim(Author.name)),
-    )
-    return int(
-        db.session.query(sa.func.count(sa.distinct(identity)))
-        .join(DSMetaData, Author.ds_meta_data_id == DSMetaData.id)
-        .join(DataSet, DataSet.ds_meta_data_id == DSMetaData.id)
-        .filter(DataSet.id.in_(context.public_ids or [-1]))
-        .filter(DataSet.visibility == DatasetVisibility.PUBLIC.value)
-        .filter(
-            sa.or_(
-                DSMetaData.dataset_anonymous.is_(None), ~DSMetaData.dataset_anonymous
-            )
-        )
-        .scalar()
-        or 0
-    )
+    return DatasetRepository().how_many_authors(context.public_ids)
 
 
 def _most(kind: str):
@@ -176,17 +143,14 @@ def _most(kind: str):
     every source together."""
 
     def rows(context, limit):
-        from splent_io.splent_feature_dataset.models import DataSet
-
         by_lineage: dict[int, int] = {}
         for dataset_id, count in usage.per_dataset(context.public_ids, kind).items():
             root = context.roots.get(dataset_id, dataset_id)
             by_lineage[root] = by_lineage.get(root, 0) + count
         best = sorted(by_lineage.items(), key=lambda item: (-item[1], -item[0]))
+        repository = DatasetRepository()
         return [
-            (db.session.get(DataSet, root), count)
-            for root, count in best[:limit]
-            if count
+            (repository.get_by_id(root), count) for root, count in best[:limit] if count
         ]
 
     return rows
